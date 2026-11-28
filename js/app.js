@@ -29,17 +29,23 @@ async function load(){
   }
   storageMode='indexeddb';storageError='';
  }catch(e){
+  const primaryError=e&&e.message?e.message:String(e||'erro desconhecido');
   let legacy=null,legacyReadable=true;
   try{legacy=localStorage.getItem('nexo_offline')}catch(_){legacyReadable=false}
   if(legacy){
-   storageMode='localstorage';storageError='O IndexedDB não pôde ser aberto. O Nexo está usando a cópia local de compatibilidade.';
-   try{S=NexoMigrations.migrate(JSON.parse(legacy))}catch(err){storageMode='blocked';storageBlocked=true;storageError='A cópia local encontrada está inválida. Edição bloqueada para evitar sobrescrever dados. Tente restaurar um backup.'}
+   try{
+    S=NexoMigrations.migrate(JSON.parse(legacy));
+    storageMode='localstorage';storageError='O banco IndexedDB não pôde ser aberto ('+primaryError+'). O Nexo está usando uma cópia local de compatibilidade. Faça um backup assim que possível.';
+   }catch(err){
+    storageMode='blocked';storageBlocked=true;
+    storageError='Não foi possível abrir o IndexedDB: '+primaryError+' A cópia local também não pôde ser validada: '+(err&&err.message?err.message:String(err))+'. Nenhum dado foi apagado. Exporte a cópia local de recuperação antes de tentar restaurar um backup.';
+   }
   }else if(!window.indexedDB&&legacyReadable){
    storageMode='localstorage';storageError='Este navegador não oferece IndexedDB. O Nexo está usando o armazenamento local de compatibilidade.';
-   S=NexoMigrations.migrate(S);try{localStorage.setItem('nexo_offline',JSON.stringify(S))}catch(_){storageBlocked=true;storageError='O navegador bloqueou o armazenamento local. Restaure um backup antes de continuar.'}
+   S=NexoMigrations.migrate(S);try{localStorage.setItem('nexo_offline',JSON.stringify(S))}catch(err){storageBlocked=true;storageError='O navegador bloqueou o armazenamento local ('+(err&&err.message?err.message:'erro desconhecido')+'). Os dados não foram substituídos.'}
   }else{
    storageMode='blocked';storageBlocked=true;S=NexoMigrations.migrate(S);
-   storageError='Não foi possível acessar o banco local e não há cópia de compatibilidade. A edição foi bloqueada para evitar substituir dados existentes. Abra Memória e restaure um backup.';
+   storageError='Não foi possível acessar o banco local ('+primaryError+') e não há uma cópia de compatibilidade disponível'+(legacyReadable?' neste navegador.':'; o navegador também bloqueou o acesso ao armazenamento local.')+' A edição foi bloqueada para proteger os dados existentes.';
   }
  }
  restorePending();
@@ -480,7 +486,14 @@ function dataPanel(){
 /* ---------- Interface ---------- */
 function render(){$('#q').disabled=!appReady||storageBlocked;$('#f button').disabled=!appReady||storageBlocked;$('#bal').firstChild.textContent=R(bal());$('#bal').lastChild.textContent=S.pots.length?'livre '+R(livre())+' · separado '+R(sep()):'saldo atual';
  const v=$('#v');v.replaceChildren();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));$('#f').style.display=view==='chat'?'':'none';
- if(storageBlocked){const warning=el('div','card g');warning.append(el('b',null,'Edição temporariamente bloqueada'),el('p','data-note',storageError+' Restaure um backup na aba Memória para continuar.'));v.append(warning)}
+ if(storageBlocked){
+  const warning=el('div','card g');warning.append(el('b',null,'Edição temporariamente bloqueada'),el('p','data-note',storageError));
+  const recoveryActions=el('div','data-actions');
+  const rawBtn=el('button','btn','Exportar cópia local de recuperação');rawBtn.type='button';
+  rawBtn.onclick=()=>{try{const raw=localStorage.getItem('nexo_offline');if(raw==null)throw new Error('Não existe uma cópia local de compatibilidade neste navegador.');const blob=new Blob([raw],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='nexo-recuperacao-local-'+hoje()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(err){alert('Não foi possível exportar a cópia local: '+err.message)}};
+  const retryBtn=el('button','btn p','Tentar abrir novamente');retryBtn.type='button';retryBtn.onclick=()=>window.location.reload();
+  recoveryActions.append(rawBtn,retryBtn);warning.append(recoveryActions,el('p','data-note','A exportação salva uma cópia bruta do armazenamento local sem modificá-la. Guarde o arquivo antes de qualquer restauração.'));v.append(warning)
+ }
  if(view==='chat'){if(!S.chat.length)v.append(el('div','m g','Oi! Converse, registre um gasto ("15 na alimentação"), peça um gráfico ou separe saldo ("separa 500 para reserva"). Para apagar uma mensagem sua, mantenha o dedo sobre ela.'));
   S.chat.forEach(m=>{const e=m.chart?chart(m.chart):el('div','m '+(m.role==='user'?'u':'g'),m.content);if(m.role==='user')hold(e,m);v.append(e)});
   if(pend){const c=el('div','card g');c.append(el('h3',null,'Confirmar alteração?'));pend.forEach(o=>c.append(el('div','row',desc(o))));
