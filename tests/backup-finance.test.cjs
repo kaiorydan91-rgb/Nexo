@@ -1,0 +1,16 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../js/storage/database.js'),'utf8');
+const context={window:{},JSON,Number,Date,Math,Array,Object,String,Error,Promise,Set};
+vm.runInNewContext(source,context);
+const storage=context.window.NexoStorage;
+const base={format:'nexo-backup',formatVersion:2,data:{txs:[],mem:[],chat:[],pots:[],kb:[]},finance:{accounts:[],transactions:[],ledger_entries:[],cards:[],installments:[],assets:[],liabilities:[],budgets:[],goals:[],debts:[]}};
+test('backup fase 2 valida estrutura financeira vazia',()=>{assert.equal(storage.parseBackup(JSON.stringify(base)).formatVersion,2)});
+test('backup antigo continua compatível',()=>{const old={...base,formatVersion:1};delete old.finance;assert.equal(storage.parseBackup(JSON.stringify(old)).formatVersion,1)});
+test('backup rejeita saldo de conta fracionado em centavos',()=>{const b=structuredClone(base);b.finance.accounts=[{id:'a',name:'Principal',balanceCents:10.5,openingBalanceCents:0}];assert.throws(()=>storage.parseBackup(JSON.stringify(b)),/Saldo de conta inválido/)});
+test('backup rejeita cartão com fatura acima do limite',()=>{const b=structuredClone(base);b.finance.cards=[{id:'c',name:'Cartão',limitCents:100,balanceCents:101,closingDay:20,dueDay:5}];assert.throws(()=>storage.parseBackup(JSON.stringify(b)),/Cartão inválido/)});
+test('backup rejeita parcela com data impossível',()=>{const b=structuredClone(base);b.finance.installments=[{id:'i',amountCents:100,paidCents:0,dueDate:'2026-02-30'}];assert.throws(()=>storage.parseBackup(JSON.stringify(b)),/Parcela inválida/)});
+test('backup valida lançamento estruturado com data e centavos',()=>{const b=structuredClone(base);b.finance.accounts=[{id:'a',name:'Principal',balanceCents:5000,openingBalanceCents:5000}];b.finance.transactions=[{id:'t',type:'expense',amountCents:1250,date:'2026-11-28',accountId:'a'}];assert.equal(storage.parseBackup(JSON.stringify(b)).finance.transactions[0].amountCents,1250)});
