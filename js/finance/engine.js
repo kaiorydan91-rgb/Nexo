@@ -1,0 +1,122 @@
+/* Nexo finance engine — all monetary values are safe integer cents. */
+(function(){
+ 'use strict';
+ const STORES=['accounts','transactions','ledger_entries','cards','installments','assets','liabilities','budgets','goals','debts','recurring'];
+ const id=()=>globalThis.crypto&&crypto.randomUUID?crypto.randomUUID():'nexo-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+ const nowDate=()=>new Date().toLocaleDateString('sv-SE');
+ const cents=v=>{const n=Number(v);if(!Number.isFinite(n)||!Number.isSafeInteger(n))throw new Error('Valor monetário inválido.');return n};
+ const positive=v=>{const n=cents(v);if(n<=0)throw new Error('O valor precisa ser maior que zero.');return n};
+ const text=(v,label,max=80)=>{const s=String(v??'').trim();if(!s||s.length>max)throw new Error(label+' inválido.');return s};
+ const date=v=>{const s=String(v||nowDate());if(!/^\d{4}-\d{2}-\d{2}$/.test(s))throw new Error('Data inválida.');const [y,m,d]=s.split('-').map(Number),x=new Date(Date.UTC(y,m-1,d));if(x.getUTCFullYear()!==y||x.getUTCMonth()!==m-1||x.getUTCDate()!==d)throw new Error('Data inválida.');return s};
+ const find=(rows,key,label)=>{const item=rows.find(x=>x.id===key);if(!item)throw new Error(label+' não encontrado.');return item};
+ const sortDate=(a,b)=>(b.date||'').localeCompare(a.date||'');
+ async function snapshot(){return NexoStorage.financeSnapshot()}
+ async function atomic(fn,reason){return NexoStorage.financeAtomic(fn,reason)}
+ function totals(data){
+  const sumSafe=(rows,key)=>rows.reduce((s,row)=>{const n=s+(Number(row[key])||0);if(!Number.isSafeInteger(n))throw new Error('O total financeiro excede o limite de precisão segura.');return n},0);
+  const accounts=sumSafe(data.accounts,'balanceCents');
+  const assets=sumSafe(data.assets,'valueCents');
+  const liabilities=sumSafe(data.liabilities,'balanceCents')+sumSafe(data.cards,'balanceCents');if(!Number.isSafeInteger(liabilities))throw new Error('O total de dívidas excede o limite de precisão segura.');
+  const month=nowDate().slice(0,7),tx=data.transactions.filter(t=>t.date?.slice(0,7)===month);
+  const sumTx=rows=>rows.reduce((s,t)=>{const n=s+t.amountCents;if(!Number.isSafeInteger(n))throw new Error('O total mensal excede o limite de precisão segura.');return n},0);
+  const income=sumTx(tx.filter(t=>t.type==='income'));
+  const expenses=sumTx(tx.filter(t=>t.type==='expense'||t.type==='card_purchase'));
+  const grossAssets=accounts+assets;if(!Number.isSafeInteger(grossAssets))throw new Error('O total de ativos excede o limite de precisão segura.');const netWorth=grossAssets-liabilities;if(!Number.isSafeInteger(netWorth))throw new Error('O patrimônio líquido excede o limite de precisão segura.');const resultMonth=income-expenses;if(!Number.isSafeInteger(resultMonth))throw new Error('O resultado mensal excede o limite de precisão segura.');
+  return {accountBalances:accounts,assets,liabilities,netWorth,incomeMonth:income,expensesMonth:expenses,resultMonth};
+ }
+ async function createAccount(input){
+  const name=text(input.name,'Nome da conta'),type=text(input.type||'checking','Tipo de conta',30),opening=input.openingBalanceCents==null||input.openingBalanceCents===''?0:cents(input.openingBalanceCents);if(opening<0)throw new Error('O saldo inicial não pode ser negativo.');
+  return atomic(d=>{if(d.accounts.some(a=>a.name.toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR')))throw new Error('Já existe uma conta com esse nome.');const a={id:id(),name,type,openingBalanceCents:opening,balanceCents:opening,currency:'BRL',createdAt:new Date().toISOString()};d.accounts.push(a);return a},'Conta criada')
+ }
+ async function createTransaction(input){
+  const type=input.type;if(!['income','expense'].includes(type))throw new Error('Tipo de lançamento inválido.');
+  const amount=positive(input.amountCents),category=text(input.category||'Outros','Categoria',60),when=date(input.date),note=String(input.note||'').trim().slice(0,240),accountId=text(input.accountId,'Conta');
+  return atomic(d=>{const account=find(d.accounts,accountId,'Conta');const delta=type==='income'?amount:-amount,newBalance=account.balanceCents+delta;if(!Number.isSafeInteger(newBalance))throw new Error('O saldo resultante excede o limite de precisão segura.');if(newBalance<0)throw new Error('Saldo insuficiente na conta.');account.balanceCents=newBalance;
+   const t={id:id(),type,amountCents:amount,category,date:when,note,accountId,status:'confirmed',createdAt:new Date().toISOString()};d.transactions.push(t);d.ledger_entries.push({id:id(),transactionId:t.id,accountId,deltaCents:delta,date:when,kind:type});return t},'Lançamento financeiro criado')
+ }
+ async function transfer(input){
+  const amount=positive(input.amountCents),from=text(input.fromAccountId,'Conta de origem'),to=text(input.toAccountId,'Conta de destino'),when=date(input.date),note=String(input.note||'').trim().slice(0,240);
+  if(from===to)throw new Error('A origem e o destino precisam ser contas diferentes.');
+  return atomic(d=>{const a=find(d.accounts,from,'Conta de origem'),b=find(d.accounts,to,'Conta de destino');if(a.balanceCents<amount)throw new Error('Saldo insuficiente na conta de origem.');if(!Number.isSafeInteger(b.balanceCents+amount))throw new Error('O saldo de destino excede o limite de precisão segura.');a.balanceCents-=amount;b.balanceCents+=amount;const t={id:id(),type:'transfer',amountCents:amount,fromAccountId:from,toAccountId:to,date:when,note,status:'confirmed',createdAt:new Date().toISOString()};d.transactions.push(t);d.ledger_entries.push({id:id(),transactionId:t.id,accountId:from,deltaCents:-amount,date:when,kind:'transfer_out'},{id:id(),transactionId:t.id,accountId:to,deltaCents:amount,date:when,kind:'transfer_in'});return t},'Transferência entre contas')
+ }
+ async function createCard(input){
+  const name=text(input.name,'Nome do cartão'),limit=positive(input.limitCents),closing=Number(input.closingDay),due=Number(input.dueDay);
+  if(!Number.isInteger(closing)||closing<1||closing>31||!Number.isInteger(due)||due<1||due>31)throw new Error('Os dias de fechamento e vencimento devem estar entre 1 e 31.');
+  return atomic(d=>{if(d.cards.some(c=>c.name.toLowerCase()===name.toLowerCase()))throw new Error('Já existe um cartão com esse nome.');const c={id:id(),name,limitCents:limit,balanceCents:0,closingDay:closing,dueDay:due,createdAt:new Date().toISOString()};d.cards.push(c);return c},'Cartão cadastrado')
+ }
+ function splitCents(total,count){if(!Number.isSafeInteger(total)||total<=0)throw new Error('O valor total da compra precisa ser válido.');if(!Number.isInteger(count)||count<1||count>60)throw new Error('O número de parcelas deve ficar entre 1 e 60.');if(count>total)throw new Error('O número de parcelas não pode superar o valor total em centavos.');const base=Math.floor(total/count),rem=total%count;return Array.from({length:count},(_,i)=>base+(i<rem?1:0))}
+ function dueDateForPurchase(dateString,months,closingDay,dueDay){const [y,m,d]=dateString.split('-').map(Number),offset=(d<=closingDay?1:2)+months-1,target=new Date(y,m-1+offset,1),last=new Date(target.getFullYear(),target.getMonth()+1,0).getDate();target.setDate(Math.min(dueDay,last));return target.toLocaleDateString('sv-SE')}
+ async function cardPurchase(input){
+  const amount=positive(input.amountCents),cardId=text(input.cardId,'Cartão'),category=text(input.category||'Compras','Categoria',60),when=date(input.date),count=input.installments==null||input.installments===''?1:Number(input.installments),note=String(input.note||'').trim().slice(0,240);
+  const parts=splitCents(amount,count);
+  return atomic(d=>{const card=find(d.cards,cardId,'Cartão');if(!Number.isSafeInteger(card.balanceCents+amount))throw new Error('A fatura excede o limite de precisão segura.');if(card.balanceCents+amount>card.limitCents)throw new Error('A compra ultrapassa o limite disponível do cartão.');const group=id(),t={id:id(),type:'card_purchase',amountCents:amount,category,date:when,note,cardId,installmentGroupId:group,installments:count,status:'confirmed',createdAt:new Date().toISOString()};card.balanceCents+=amount;d.transactions.push(t);parts.forEach((part,i)=>d.installments.push({id:id(),groupId:group,transactionId:t.id,cardId,number:i+1,total:count,amountCents:part,dueDate:dueDateForPurchase(when,i+1,card.closingDay,card.dueDay),status:'open',paidCents:0}));return t},'Compra no cartão registrada')
+ }
+ async function payCard(input){
+  const amount=positive(input.amountCents),cardId=text(input.cardId,'Cartão'),accountId=text(input.accountId,'Conta'),when=date(input.date);
+  return atomic(d=>{const card=find(d.cards,cardId,'Cartão'),account=find(d.accounts,accountId,'Conta');if(card.balanceCents<amount)throw new Error('O pagamento não pode superar o saldo atual da fatura.');if(account.balanceCents<amount)throw new Error('Saldo insuficiente na conta para pagar a fatura.');if(!Number.isSafeInteger(account.balanceCents-amount))throw new Error('O saldo resultante excede o limite de precisão segura.');card.balanceCents-=amount;account.balanceCents-=amount;let remaining=amount;const allocations=[];d.installments.filter(x=>x.cardId===cardId&&x.status!=='paid').sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||a.number-b.number).forEach(inst=>{if(remaining<=0)return;const due=inst.amountCents-(inst.paidCents||0),part=Math.min(due,remaining);inst.paidCents=(inst.paidCents||0)+part;inst.status=inst.paidCents>=inst.amountCents?'paid':'partial';remaining-=part;allocations.push({installmentId:inst.id,amountCents:part})});const t={id:id(),type:'card_payment',amountCents:amount,cardId,accountId,date:when,installmentAllocations:allocations,status:'confirmed',createdAt:new Date().toISOString()};d.transactions.push(t);d.ledger_entries.push({id:id(),transactionId:t.id,accountId,deltaCents:-amount,date:when,kind:'card_payment'});return t},'Pagamento de fatura registrado')
+ }
+ async function createValuation(input,kind){
+  if(!['asset','liability'].includes(kind))throw new Error('Tipo de patrimônio inválido.');
+  const name=text(input.name,kind==='asset'?'Nome do ativo':'Nome da dívida'),amount=positive(input.amountCents),when=date(input.date),note=String(input.note||'').trim().slice(0,240);
+  return atomic(d=>{const list=kind==='asset'?d.assets:d.liabilities;const row={id:id(),name,valueCents:kind==='asset'?amount:undefined,balanceCents:kind==='liability'?amount:undefined,date:when,note,updatedAt:new Date().toISOString()};list.push(row);return row},kind==='asset'?'Ativo cadastrado':'Dívida cadastrada')
+ }
+ async function updateValuation(input,kind){
+  if(!['asset','liability'].includes(kind))throw new Error('Tipo de patrimônio inválido.');
+  const key=text(input.id,'Identificador'),amount=positive(input.amountCents);
+  return atomic(d=>{const row=find(kind==='asset'?d.assets:d.liabilities,key,kind==='asset'?'Ativo':'Dívida');if(kind==='asset')row.valueCents=amount;else row.balanceCents=amount;row.updatedAt=new Date().toISOString();return row},kind==='asset'?'Ativo atualizado':'Dívida atualizada')
+ }
+ async function deleteTransaction(transactionId){
+  return atomic(d=>{const t=find(d.transactions,transactionId,'Lançamento');if(t.type==='income'||t.type==='expense'){const a=find(d.accounts,t.accountId,'Conta');const delta=t.type==='income'?-t.amountCents:t.amountCents;if(!Number.isSafeInteger(a.balanceCents+delta)||a.balanceCents+delta<0)throw new Error('Não é possível remover: o saldo atual não comporta a reversão.');a.balanceCents+=delta}
+   else if(t.type==='transfer'){const a=find(d.accounts,t.fromAccountId,'Conta de origem'),b=find(d.accounts,t.toAccountId,'Conta de destino');if(b.balanceCents<t.amountCents)throw new Error('Não é possível reverter a transferência sem saldo suficiente na conta de destino.');if(!Number.isSafeInteger(a.balanceCents+t.amountCents))throw new Error('A reversão excederia a precisão segura do saldo.');a.balanceCents+=t.amountCents;b.balanceCents-=t.amountCents}
+   else if(t.type==='card_purchase'){const c=find(d.cards,t.cardId,'Cartão');if(d.installments.some(x=>x.transactionId===t.id&&(x.paidCents||0)>0))throw new Error('Não é possível remover a compra: uma ou mais parcelas já receberam pagamento.');if(c.balanceCents<t.amountCents)throw new Error('Não é possível remover a compra: o saldo da fatura está inconsistente.');c.balanceCents-=t.amountCents;d.installments=d.installments.filter(x=>x.transactionId!==t.id)}
+   else if(t.type==='card_payment'){const c=find(d.cards,t.cardId,'Cartão'),a=find(d.accounts,t.accountId,'Conta');if(!Number.isSafeInteger(c.balanceCents+t.amountCents)||c.balanceCents+t.amountCents>c.limitCents)throw new Error('Não é possível desfazer o pagamento: o cartão já utilizou novamente parte do limite liberado.');if(!Number.isSafeInteger(a.balanceCents+t.amountCents))throw new Error('A reversão excederia a precisão segura do saldo.');c.balanceCents+=t.amountCents;a.balanceCents+=t.amountCents;(t.installmentAllocations||[]).forEach(allocation=>{const inst=d.installments.find(x=>x.id===allocation.installmentId);if(inst){inst.paidCents=Math.max(0,(inst.paidCents||0)-allocation.amountCents);inst.status=inst.paidCents===0?'open':'partial'}})}
+   d.ledger_entries=d.ledger_entries.filter(x=>x.transactionId!==t.id);d.transactions=d.transactions.filter(x=>x.id!==t.id);return true},'Lançamento removido e saldos revertidos')
+ }
+ async function removeAccount(accountId){return atomic(d=>{const a=find(d.accounts,accountId,'Conta');if(a.balanceCents!==0)throw new Error('Zere o saldo antes de remover a conta.');if(d.transactions.some(t=>t.accountId===accountId||t.fromAccountId===accountId||t.toAccountId===accountId)||d.ledger_entries.some(e=>e.accountId===accountId))throw new Error('Esta conta possui histórico financeiro e não pode ser removida.');if(d.recurring.some(r=>r.accountId===accountId))throw new Error('Esta conta está vinculada a um lançamento recorrente. Remova ou altere a recorrência antes de excluir a conta.');d.accounts=d.accounts.filter(x=>x.id!==accountId);return true},'Conta removida')}
+ async function removeCard(cardId){return atomic(d=>{const c=find(d.cards,cardId,'Cartão');if(c.balanceCents!==0)throw new Error('Quite a fatura antes de remover o cartão.');if(d.transactions.some(t=>t.cardId===cardId)||d.installments.some(i=>i.cardId===cardId))throw new Error('Este cartão possui histórico e não pode ser removido.');d.cards=d.cards.filter(x=>x.id!==cardId);return true},'Cartão removido')}
+
+ function month(value){const s=String(value||nowDate().slice(0,7));if(!/^\d{4}-\d{2}$/.test(s))throw new Error('Mês inválido. Use AAAA-MM.');const [y,m]=s.split('-').map(Number);if(y<1000||m<1||m>12)throw new Error('Mês inválido.');return s}
+ function addMonthsClamped(dateString,months,anchorDay){const [y,m,d]=dateString.split('-').map(Number),base=new Date(Date.UTC(y,m-1+months,1)),last=new Date(Date.UTC(base.getUTCFullYear(),base.getUTCMonth()+1,0)).getUTCDate();base.setUTCDate(Math.min(anchorDay||d,last));return base.toISOString().slice(0,10)}
+ function addDays(dateString,days){const [y,m,d]=dateString.split('-').map(Number),x=new Date(Date.UTC(y,m-1,d+days));return x.toISOString().slice(0,10)}
+ function report(data,filters={}){
+  const today=nowDate(),from=date(filters.from||today.slice(0,7)+'-01'),to=date(filters.to||today);if(from>to)throw new Error('O início do período não pode ser posterior ao fim.');
+  const rows=data.transactions.filter(t=>t.date>=from&&t.date<=to&&(!filters.category||String(t.category||'').toLocaleLowerCase('pt-BR')===String(filters.category).toLocaleLowerCase('pt-BR'))&&(!filters.type||(filters.type==='expense'?['expense','card_purchase'].includes(t.type):t.type===filters.type)));
+  const safeAdd=(a,b,label)=>{const value=a+b;if(!Number.isSafeInteger(value))throw new Error(label+' excede a precisão segura.');return value};
+  const income=rows.filter(t=>t.type==='income').reduce((sum,t)=>safeAdd(sum,t.amountCents,'O total de receitas'),0),expenses=rows.filter(t=>t.type==='expense'||t.type==='card_purchase').reduce((sum,t)=>safeAdd(sum,t.amountCents,'O total de despesas'),0);
+  const resultCents=income-expenses;if(!Number.isSafeInteger(resultCents))throw new Error('O resultado do relatório excede a precisão segura.');
+  const categories=new Map();rows.filter(t=>t.type==='expense'||t.type==='card_purchase').forEach(t=>{const key=String(t.category||'Outros');categories.set(key,safeAdd(categories.get(key)||0,t.amountCents,'O total da categoria '+key))});
+  const byCategory=[...categories.entries()].map(([category,amountCents])=>({category,amountCents})).sort((a,b)=>b.amountCents-a.amountCents);
+  const months=new Map();rows.forEach(t=>{const key=t.date.slice(0,7);if(!months.has(key))months.set(key,{month:key,incomeCents:0,expenseCents:0});const item=months.get(key);if(t.type==='income')item.incomeCents=safeAdd(item.incomeCents,t.amountCents,'O total mensal de receitas');else if(t.type==='expense'||t.type==='card_purchase')item.expenseCents=safeAdd(item.expenseCents,t.amountCents,'O total mensal de despesas')});
+  const series=[...months.values()].sort((a,b)=>a.month.localeCompare(b.month)).map(x=>{const result=x.incomeCents-x.expenseCents;if(!Number.isSafeInteger(result))throw new Error('O resultado mensal do relatório excede a precisão segura.');return {...x,resultCents:result}});
+  return {from,to,count:rows.length,incomeCents:income,expenseCents:expenses,resultCents,byCategory,series,transactions:rows.slice().sort(sortDate)};
+ }
+ async function saveBudget(input){
+  const category=text(input.category,'Categoria',60),limit=positive(input.limitCents),forMonth=month(input.month);
+  return atomic(d=>{let row=d.budgets.find(x=>x.month===forMonth&&x.category.toLocaleLowerCase('pt-BR')===category.toLocaleLowerCase('pt-BR'));if(row){row.limitCents=limit;row.updatedAt=new Date().toISOString();return row}row={id:id(),category,month:forMonth,limitCents:limit,createdAt:new Date().toISOString()};d.budgets.push(row);return row},'Orçamento definido')
+ }
+ async function deleteBudget(budgetId){return atomic(d=>{find(d.budgets,budgetId,'Orçamento');d.budgets=d.budgets.filter(x=>x.id!==budgetId);return true},'Orçamento removido')}
+ function budgetStatus(data,forMonth=nowDate().slice(0,7)){
+  const m=month(forMonth);return data.budgets.filter(x=>x.month===m).map(b=>{const spentCents=data.transactions.filter(t=>t.date.slice(0,7)===m&&(t.type==='expense'||t.type==='card_purchase')&&String(t.category||'').toLocaleLowerCase('pt-BR')===String(b.category).toLocaleLowerCase('pt-BR')).reduce((sum,t)=>{const next=sum+t.amountCents;if(!Number.isSafeInteger(next))throw new Error('O total do orçamento excede o limite de precisão segura.');return next},0);return {...b,spentCents,remainingCents:b.limitCents-spentCents,percent:b.limitCents?Math.round(spentCents/b.limitCents*100):0}}).sort((a,b)=>a.category.localeCompare(b.category,'pt-BR'))
+ }
+ async function createGoal(input){
+  const name=text(input.name,'Nome da meta'),target=positive(input.targetCents),current=input.currentCents==null||input.currentCents===''?0:cents(input.currentCents);if(current<0)throw new Error('O progresso inicial não pode ser negativo.');const targetDate=input.targetDate?date(input.targetDate):'';
+  return atomic(d=>{if(d.goals.some(x=>x.name.toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR')))throw new Error('Já existe uma meta com esse nome.');const row={id:id(),name,targetCents:target,currentCents:current,targetDate,notes:String(input.notes||'').trim().slice(0,240),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};d.goals.push(row);return row},'Meta financeira criada')
+ }
+ async function updateGoalProgress(goalId,deltaCents){const delta=cents(deltaCents);if(delta===0)throw new Error('Informe um ajuste diferente de zero.');return atomic(d=>{const g=find(d.goals,goalId,'Meta');const next=g.currentCents+delta;if(!Number.isSafeInteger(next)||next<0)throw new Error('O ajuste não pode deixar o progresso da meta negativo.');g.currentCents=next;g.updatedAt=new Date().toISOString();return g},'Progresso da meta atualizado')}
+ async function deleteGoal(goalId){return atomic(d=>{find(d.goals,goalId,'Meta');d.goals=d.goals.filter(x=>x.id!==goalId);return true},'Meta removida')}
+ async function createRecurring(input){
+  const type=input.type;if(!['income','expense'].includes(type))throw new Error('Recorrência precisa ser receita ou despesa.');const amount=positive(input.amountCents),category=text(input.category||'Outros','Categoria',60),accountId=text(input.accountId,'Conta'),firstDate=date(input.firstDate),frequency=input.frequency||'monthly',interval=input.interval==null||input.interval===''?1:Number(input.interval);if(!['weekly','monthly','yearly'].includes(frequency))throw new Error('Frequência recorrente inválida.');if(!Number.isInteger(interval)||interval<1||interval>12)throw new Error('O intervalo deve ficar entre 1 e 12.');const note=String(input.note||'').trim().slice(0,240);
+  return atomic(d=>{find(d.accounts,accountId,'Conta');const row={id:id(),type,amountCents:amount,category,accountId,frequency,interval,anchorDay:Number(firstDate.slice(8,10)),nextDate:firstDate,note,active:true,createdAt:new Date().toISOString()};d.recurring.push(row);return row},'Lançamento recorrente criado')
+ }
+ async function recordRecurring(recurringId){
+  return atomic(d=>{const r=find(d.recurring,recurringId,'Recorrência');if(!r.active)throw new Error('Esta recorrência está pausada.');const account=find(d.accounts,r.accountId,'Conta'),delta=r.type==='income'?r.amountCents:-r.amountCents,next=account.balanceCents+delta;if(!Number.isSafeInteger(next)||next<0)throw new Error('Saldo insuficiente para registrar esta despesa recorrente.');account.balanceCents=next;const t={id:id(),type:r.type,amountCents:r.amountCents,category:r.category,date:r.nextDate,note:[r.note,'Recorrência: '+r.id].filter(Boolean).join(' · ').slice(0,240),accountId:r.accountId,recurringId:r.id,status:'confirmed',createdAt:new Date().toISOString()};d.transactions.push(t);d.ledger_entries.push({id:id(),transactionId:t.id,accountId:r.accountId,deltaCents:delta,date:r.nextDate,kind:r.type});r.lastTransactionId=t.id;r.lastRecordedDate=r.nextDate;r.nextDate=r.frequency==='weekly'?addDays(r.nextDate,7*r.interval):addMonthsClamped(r.nextDate,r.frequency==='yearly'?12*r.interval:r.interval,r.anchorDay);r.updatedAt=new Date().toISOString();return t},'Recorrência registrada')
+ }
+ async function setRecurringActive(recurringId,active){return atomic(d=>{const r=find(d.recurring,recurringId,'Recorrência');r.active=!!active;r.updatedAt=new Date().toISOString();return r},active?'Recorrência reativada':'Recorrência pausada')}
+ async function deleteRecurring(recurringId){return atomic(d=>{find(d.recurring,recurringId,'Recorrência');d.recurring=d.recurring.filter(x=>x.id!==recurringId);return true},'Recorrência removida')}
+ async function updateTransaction(input){
+  const key=text(input.id,'Identificador'),amount=positive(input.amountCents),category=text(input.category,'Categoria',60),when=date(input.date),note=String(input.note||'').trim().slice(0,240);
+  return atomic(d=>{const t=find(d.transactions,key,'Lançamento');if(!['income','expense'].includes(t.type))throw new Error('Por segurança, edite apenas receitas e despesas simples. Transferências, cartões e faturas devem ser revertidos e registrados novamente.');const a=find(d.accounts,t.accountId,'Conta'),oldDelta=t.type==='income'?t.amountCents:-t.amountCents,newDelta=t.type==='income'?amount:-amount,next=a.balanceCents-oldDelta+newDelta;if(!Number.isSafeInteger(next)||next<0)throw new Error('A edição deixaria o saldo da conta negativo ou fora da precisão segura.');a.balanceCents=next;t.amountCents=amount;t.category=category;t.date=when;t.note=note;const entry=d.ledger_entries.find(x=>x.transactionId===t.id);if(entry){entry.deltaCents=newDelta;entry.date=when;entry.kind=t.type}else d.ledger_entries.push({id:id(),transactionId:t.id,accountId:a.id,deltaCents:newDelta,date:when,kind:t.type});return t},'Lançamento financeiro editado')
+ }
+
+ window.NexoFinance=Object.freeze({snapshot,totals,createAccount,createTransaction,transfer,createCard,cardPurchase,payCard,createValuation,updateValuation,deleteTransaction,removeAccount,removeCard,splitCents,report,saveBudget,deleteBudget,budgetStatus,createGoal,updateGoalProgress,deleteGoal,createRecurring,recordRecurring,setRecurringActive,deleteRecurring,updateTransaction});
+})();
