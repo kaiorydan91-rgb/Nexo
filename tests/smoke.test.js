@@ -329,7 +329,8 @@ test('prazo de meta soma meses sem avançar além do último dia do mês', () =>
 
 test('service worker mantém página em cache quando a resposta de rede falha', () => {
   const sw = fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
-  assert.match(sw,/const CACHE_NAME = 'nexo-shell-v7'/);
+  assert.match(sw,/const CACHE_NAME = 'nexo-shell-v10'/);
+  assert.match(sw,/new Request\(path, \{ cache: 'reload' \}\)/);
   assert.match(sw,/if \(fresh\.ok\)[\s\S]*?return \(await caches\.match\(request\)\) \|\| \(await caches\.match\('\.\/index\.html'\)\) \|\| fresh/);
 });
 
@@ -438,4 +439,26 @@ test('apagar mensagem de origem cancela proposta financeira do interpretador', (
 test('limpar conversa cancela também a proposta do novo interpretador financeiro', () => {
   assert.match(appSource, /if\(window\.NexoInterpreter\)NexoInterpreter\.cancel\(\);S\.chat=\[\]/);
   assert.match(appSource, /NexoInterpreter\.handle\(q,cur\)/);
+});
+
+test('entrada de moeda aceita separadores brasileiros sem distorcer milhares',()=>{
+  const match=appSource.match(/const parseCashNumber=value=>\{[\s\S]*?\};\nconst cashInput=/);
+  assert.ok(match,'parseCashNumber deve existir para validar valores digitados');
+  const helper=match[0].replace(/\nconst cashInput=[\s\S]*$/,'');
+  const parse=vm.runInNewContext(helper+'\nparseCashNumber');
+  assert.equal(parse('1.000,50'),1000.5);
+  assert.equal(parse('1000,50'),1000.5);
+  assert.equal(parse('1000.50'),1000.5);
+  assert.equal(parse('1.000'),1000);
+  assert.equal(parse('1.000.000,99'),1000000.99);
+  assert.ok(Number.isNaN(parse('1.2.3')));
+});
+
+test('ajuste de caixa exige nome e protege somas contra estouro de precisão',()=>{
+  const source=extractFunction(appSource,'capNome','s')+'\n'+extractFunction(appSource,'nomeCaixa','s')+'\n'+extractFunction(appSource,'validarOperacoes','ops');
+  const validar=vm.runInNewContext(source+'\nvalidarOperacoes',{S:{txs:[],pots:[{nome:'Reserva',v:10}]},R:value=>String(value)});
+  assert.match(validar([{op:'ajustar',caixa:'',v:5}]),/Informe o nome da caixa/);
+  assert.match(validar([{op:'meta',caixa:'Reserva',alvo:100,meses:-2}]),/inteiro e não negativo/);
+  const huge=vm.runInNewContext(source+'\nvalidarOperacoes',{S:{txs:[],pots:[{nome:'Reserva',v:Number.MAX_SAFE_INTEGER/100}]},R:value=>String(value)});
+  assert.match(huge([{op:'separar',caixa:'Reserva',v:0.02}]),/precisão segura/);
 });

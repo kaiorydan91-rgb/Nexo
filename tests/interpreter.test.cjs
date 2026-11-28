@@ -114,3 +114,22 @@ test('compra no cartão preserva valores com ponto de milhar',async()=>{
  data.cards.push({id:'c1',name:'Nubank',balanceCents:0,limitCents:500000});
  const r=await I.handle('comprei R$ 1.234 em duas parcelas no cartão Nubank');assert.match(r.text,/R\$\s?1\.234,00/);assert.match(r.text,/2 parcela/);await I.handle('confirmar');assert.equal(calls[0][1].amountCents,123400);assert.equal(calls[0][1].installments,2);
 });
+
+test('nome parcial ambíguo não seleciona silenciosamente a primeira conta',async()=>{
+ data.accounts.push({id:'a1',name:'Conta Principal',balanceCents:12000},{id:'a2',name:'Principal Investimentos',balanceCents:45000});
+ const r=await I.handle('quanto tenho na conta Principal?');
+ assert.match(r.text,/Saldos das contas/);assert.match(r.text,/Conta Principal/);assert.match(r.text,/Principal Investimentos/);
+});
+
+test('esclarecimento de conta exige o nome exato quando há nomes semelhantes',async()=>{
+ data.accounts.push({id:'a1',name:'Reserva Emergência',balanceCents:12000},{id:'a2',name:'Reserva Viagem',balanceCents:8000});
+ let r=await I.handle('gastei R$ 20 no mercado');assert.match(r.text,/Em qual conta/);
+ r=await I.handle('Reserva');assert.match(r.text,/Não identifiquei essa opção/);assert.equal(calls.length,0);
+ r=await I.handle('Reserva Viagem');assert.match(r.text,/responda \*\*confirmar\*\*/);await I.handle('confirmar');assert.equal(calls[0][1].accountId,'a2');
+});
+
+test('compra no cartão com vários cartões pede escolha antes de preparar a confirmação',async()=>{
+ data.cards.push({id:'c1',name:'Nubank',balanceCents:0,limitCents:50000},{id:'c2',name:'Inter',balanceCents:0,limitCents:50000});
+ let r=await I.handle('comprei R$ 240 em duas parcelas no cartão');assert.match(r.text,/Em qual cartão/);assert.equal(calls.length,0);
+ r=await I.handle('Inter');assert.match(r.text,/registrar uma compra/);assert.match(r.text,/cartão Inter/);await I.handle('confirmar');assert.equal(calls[0][0],'cardPurchase');assert.equal(calls[0][1].cardId,'c2');assert.equal(calls[0][1].installments,2);
+});

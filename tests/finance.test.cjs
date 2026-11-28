@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../js/finance/engine.js'),'utf8');
-const stores=['accounts','transactions','ledger_entries','cards','installments','assets','liabilities','budgets','goals','debts'];
+const stores=['accounts','transactions','ledger_entries','cards','installments','assets','liabilities','budgets','goals','debts','recurring'];
 let data;
 function reset(){data=Object.fromEntries(stores.map(k=>[k,[]]));}
 const storage={financeSnapshot:async()=>structuredClone(data),financeAtomic:async fn=>{const draft=structuredClone(data);const result=fn(draft);data=draft;return result}};
@@ -78,3 +78,36 @@ test('não permite excluir compra com parcela paga quando outras compras mantêm
 test('parcelas pagas parcialmente continuam com saldo restante e status parcial',async()=>{
  const a=await account('Principal',5000),c=await F.createCard({name:'Cartão',limitCents:5000,closingDay:25,dueDay:5});await F.cardPurchase({cardId:c.id,amountCents:1000,category:'Compras',installments:1,date});await F.payCard({cardId:c.id,accountId:a.id,amountCents:400,date});const d=await F.snapshot();assert.equal(d.installments[0].status,'partial');assert.equal(d.installments[0].amountCents-d.installments[0].paidCents,600);
 });
+
+test('compra no cartão rejeita zero ou quantidade fracionada de parcelas',async()=>{
+ const c=await F.createCard({name:'Cartão',limitCents:10000,closingDay:25,dueDay:5});
+ await assert.rejects(F.cardPurchase({cardId:c.id,amountCents:1000,installments:0,date}),/número de parcelas/);
+ await assert.rejects(F.cardPurchase({cardId:c.id,amountCents:1000,installments:1.5,date}),/número de parcelas/);
+ assert.equal(data.transactions.length,0);assert.equal(data.cards[0].balanceCents,0);
+});
+
+test('remoção de cartão é bloqueada quando ainda existem parcelas vinculadas',async()=>{
+ const c=await F.createCard({name:'Cartão',limitCents:10000,closingDay:25,dueDay:5});
+ data.installments.push({id:'orphan',cardId:c.id,amountCents:100,paidCents:0,status:'open'});
+ await assert.rejects(F.removeCard(c.id),/histórico/);assert.equal(data.cards.length,1);
+});
+
+test('recorrência rejeita intervalo zero em vez de convertê-lo silenciosamente em mensal',async()=>{
+ const a=await account('Principal',1000);
+ await assert.rejects(F.createRecurring({type:'expense',amountCents:100,category:'Internet',accountId:a.id,frequency:'monthly',interval:0,firstDate:date}),/intervalo deve ficar/);
+ assert.equal(data.recurring.length,0);
+});
+
+test('tipos inválidos de avaliação patrimonial são recusados',async()=>{
+ await assert.rejects(F.createValuation({name:'Item',amountCents:100,date},'other'),/Tipo de patrimônio inválido/);
+ await assert.rejects(F.updateValuation({id:'missing',amountCents:100},'other'),/Tipo de patrimônio inválido/);
+});
+
+test('saldo inicial inválido não é normalizado silenciosamente para zero',async()=>{
+ await assert.rejects(F.createAccount({name:'Inválida',type:'checking',openingBalanceCents:NaN}),/Valor monetário inválido/);
+ assert.equal(data.accounts.length,0);
+});
+
+test('compra no cartão rejeita parcelas zeradas em valores de poucos centavos',async()=>{const c=await F.createCard({name:'Cartão',limitCents:1000,closingDay:25,dueDay:5});await assert.rejects(F.cardPurchase({cardId:c.id,amountCents:2,category:'Compras',installments:3,date}),/não pode superar o valor total em centavos/);assert.equal(data.transactions.length,0);assert.equal(data.installments.length,0)});
+test('divisão em parcelas mantém cada parcela positiva',()=>{assert.deepEqual(F.splitCents(5,3),[2,2,1]);assert.throws(()=>F.splitCents(2,3),/não pode superar o valor total em centavos/) });
+test('relatório protege a precisão das somas por grupo e por mês',()=>{const d={transactions:[{type:'expense',amountCents:Number.MAX_SAFE_INTEGER,date:'2026-11-01',category:'Teste'},{type:'expense',amountCents:1,date:'2026-11-02',category:'Teste'}]};assert.throws(()=>F.report(d,{from:'2026-11-01',to:'2026-11-30'}),/precisão segura/)});
