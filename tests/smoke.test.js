@@ -329,7 +329,7 @@ test('prazo de meta soma meses sem avançar além do último dia do mês', () =>
 
 test('service worker mantém página em cache quando a resposta de rede falha', () => {
   const sw = fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
-  assert.match(sw,/const CACHE_NAME = 'nexo-shell-v6'/);
+  assert.match(sw,/const CACHE_NAME = 'nexo-shell-v7'/);
   assert.match(sw,/if \(fresh\.ok\)[\s\S]*?return \(await caches\.match\(request\)\) \|\| \(await caches\.match\('\.\/index\.html'\)\) \|\| fresh/);
 });
 
