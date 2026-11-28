@@ -51,3 +51,13 @@ nav button[aria-selected="true"]{background:var(--gb);color:var(--ink)}
 .fin-summary{display:none}
 @media(max-width:420px){.fin-grid{grid-template-columns:1fr}nav{max-width:100%;width:100%;justify-content:center;gap:0}nav button{font-size:12px;padding:8px 9px;white-space:nowrap}}
 @media(max-width:420px){nav{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button{flex:0 0 auto}}
+
+/* Fases 4–6 — análises, planejamento e histórico */
+.progress-track{height:8px;width:100%;overflow:hidden;border-radius:99px;background:var(--gb);margin:6px 0 2px}
+.progress-fill{display:block;height:100%;max-width:100%;border-radius:inherit;background:var(--accent,#0A84FF)}
+.progress-fill.danger{background:var(--out)}
+.fin-card .row{gap:10px}
+.fin-card .row>.btn,.card .row>.btn{flex:0 0 auto}
+.fin-card .g,.card .g{min-width:0}
+.fin-grid .fin-field{min-width:0}
+@media(max-width:420px){.fin-grid{grid-template-columns:1fr}.fin-card>.btn{width:100%}}
