@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nexo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#E8EEF6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1118" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nexo">
+<style>
+:root{--ink:#14202B;--mu:rgba(20,32,43,.6);--gl:rgba(255,255,255,.42);--gb:rgba(255,255,255,.7);--sh:rgba(30,50,80,.16);--ac:#0A84FF;--in:#1E9E6A;--out:#E5484D;--b1:#7FD4C8;--b2:#B9A6FF;--b3:#FFC98A;--bg:#E8EEF6;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#F2F5F8;--mu:rgba(242,245,248,.6);--gl:rgba(40,48,60,.42);--gb:rgba(255,255,255,.16);--sh:rgba(0,0,0,.4);--ac:#4DA3FF;--in:#3DD68C;--out:#FF6B6E;--b1:#1F6F68;--b2:#4B3C9A;--b3:#8A5A1E;--bg:#0C1118;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#F2F5F8;--mu:rgba(242,245,248,.6);--gl:rgba(40,48,60,.42);--gb:rgba(255,255,255,.16);--sh:rgba(0,0,0,.4);--ac:#4DA3FF;--in:#3DD68C;--out:#FF6B6E;--b1:#1F6F68;--b2:#4B3C9A;--b3:#8A5A1E;--bg:#0C1118;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow:hidden}
+body::after{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(40% 35% at 20% 15%,var(--b1),transparent 70%),radial-gradient(35% 30% at 85% 30%,var(--b2),transparent 70%),radial-gradient(45% 35% at 50% 95%,var(--b3),transparent 70%);filter:blur(30px)}
+.g{background:var(--gl);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--gb);box-shadow:0 8px 32px var(--sh),inset 0 1px 0 var(--gb)}
+#app{height:100%;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:0 14px}
+header{display:flex;justify-content:space-between;align-items:center;margin:12px 0 6px;padding:12px 18px;border-radius:26px}
+h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
+#bal{text-align:right;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}#bal small{display:block;font-size:12px;font-weight:500;color:var(--mu)}
+main{flex:1;overflow:auto;padding:6px 2px 150px}
+.m{max-width:84%;padding:10px 15px;border-radius:22px;margin:8px 0;white-space:pre-wrap;word-wrap:break-word}
+.u{margin-left:auto;background:var(--ac);color:#fff;border:0;box-shadow:0 6px 20px var(--sh);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer;transition:transform .15s}.u.hold{transform:scale(.95)}
+#sh{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.28);display:flex;align-items:flex-end;justify-content:center;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}#sh .card{width:min(520px,100%)}
+.card{border-radius:24px;padding:14px 16px;margin:10px 0;max-width:100%;overflow-x:auto}
+.card h3{margin:0 0 8px;font-size:15px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.kp div{border-radius:18px;padding:10px 12px;background:var(--gl);border:1px solid var(--gb)}.kp b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.kp span{font-size:13px;color:var(--mu)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mu);margin-top:6px}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.btn{font:600 15px inherit;font-family:inherit;border-radius:999px;padding:9px 18px;border:1px solid var(--gb);background:var(--gl);color:var(--ink);cursor:pointer}
+.btn.p{background:var(--ac);color:#fff;border-color:transparent}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(692px,calc(100% - 28px));display:flex;flex-direction:column;gap:8px}
+form{display:flex;gap:8px;padding:6px;border-radius:999px}
+#q{flex:1;font:16px inherit;font-family:inherit;padding:10px 14px;border:0;background:transparent;color:var(--ink);outline:none}
+nav{display:flex;align-self:center;padding:4px;border-radius:999px}
+nav button{border:0;background:none;color:var(--mu);font:600 14px inherit;font-family:inherit;padding:8px 13px;border-radius:999px;cursor:pointer}.big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--gb);margin:10px 0 4px}.bar i{display:block}
+nav button[aria-selected="true"]{background:var(--gb);color:var(--ink)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--gb)}
+.row>span:last-child{font-variant-numeric:tabular-nums;font-weight:600}.in{color:var(--in)}.out{color:var(--out)}
+.mu{color:var(--mu);font-size:13px}.chips{display:flex;gap:6px;overflow-x:auto;margin:2px 0 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{border:1px solid var(--gb);background:transparent;color:var(--mu);border-radius:999px;padding:5px 11px;font:600 13px -apple-system,sans-serif;white-space:nowrap;cursor:pointer}.chip.on{background:var(--ac);color:#fff;border-color:transparent}.det{margin-top:6px;font-size:14px;min-height:20px}svg text{font:11px -apple-system,sans-serif;fill:currentColor}svg [data-k]{cursor:pointer;transition:opacity .15s;outline:none}svg [data-k]:focus-visible{stroke:var(--ac);stroke-width:2}h2{font-size:15px;margin:16px 4px 4px;color:var(--mu)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.card,.m{animation:pop .25s ease-out}@keyframes pop{from{opacity:0;transform:scale(.97)}}}
+</style></head><body><div id="app">
+<header class="g"><h1>Nexo</h1><div id="bal">R$ 0,00<small>saldo atual</small></div></header>
+<main id="v"></main></div>
+<div class="dock"><form id="f" class="g"><input id="q" autocomplete="off" placeholder="Pergunte, registre ou peça um gráfico" aria-label="Mensagem"><button class="btn p">Enviar</button></form>
+<nav class="g" role="tablist"><button role="tab" data-v="chat">Conversa</button><button role="tab" data-v="sal">Saldos</button><button role="tab" data-v="reg">Registros</button><button role="tab" data-v="mem">Memória</button></nav></div>
+<script>
+const $=s=>document.querySelector(s);
+const KB=[
+["o que é inflação","Inflação é o aumento geral e contínuo dos preços, que faz o dinheiro perder poder de compra com o tempo."],
+["o que é juros compostos","Juros compostos são juros calculados sobre o valor total (inicial + juros já ganhos), por isso o dinheiro cresce de forma acelerada ao longo do tempo."],
+["o que é juros simples","Juros simples incidem sempre sobre o valor inicial, sem considerar os juros já acumulados; crescem de forma linear."],
+["o que é cdb","CDB é um investimento de renda fixa em que você empresta dinheiro a um banco e recebe de volta com juros."],
+["o que é tesouro direto","Tesouro Direto é um programa do governo para comprar títulos públicos, considerado um dos investimentos mais seguros do país."],
+["o que é reserva de emergência","É um valor guardado para cobrir imprevistos, geralmente de 3 a 6 meses dos seus gastos mensais, mantido em algo de fácil acesso."],
+["o que é renda fixa","Renda fixa é um tipo de investimento cujas regras de rendimento são conhecidas desde a aplicação, como CDB e Tesouro Direto."],
+["o que é renda variável","Renda variável é um investimento cujo retorno não é previsível, como ações e fundos imobiliários."],
+["o que é score de crédito","É uma pontuação que indica o risco de você não pagar uma dívida, usada por bancos para decidir empréstimos e limites."],
+["como sair das dívidas","Liste todas as dívidas, priorize as de juros mais altos, negocie prazos e evite usar o cartão de crédito rotativo enquanto quita."],
+["como fazer um orçamento","Anote todas as receitas e despesas por um mês, separe por categoria, defina limites e acompanhe o quanto falta para cada um."],
+["o que é cartão de crédito rotativo","É o saldo da fatura que fica em aberto quando você paga só o mínimo; tem os juros mais altos do mercado, melhor evitar."],
+["vale a pena investir pouco","Sim, o hábito de investir importa mais que o valor no início; muitas corretoras aceitam valores baixos."],
+["o que é liquidez","Liquidez é a facilidade de transformar um investimento em dinheiro na mão sem perder valor."],
+["diferença entre poupança e cdb","Ambos são de baixo risco, mas o CDB costuma render mais que a poupança, principalmente em bancos digitais."],
+["o que é imposto de renda","É um tributo cobrado sobre a renda das pessoas, com alíquotas que aumentam conforme o valor ganho."],
+["como economizar dinheiro","Registre todos os gastos, corte assinaturas não usadas, compare preços antes de comprar e defina metas mensais."],
+["regra 50 30 20","É uma forma de organizar o orçamento: 50% para gastos essenciais, 30% para desejos e 20% para poupança ou dívidas."],
+["o que é pix","Pix é o sistema de pagamentos instantâneos do Banco Central do Brasil, que funciona 24 horas por dia, inclusive fins de semana."],
+["o que é fgts","FGTS é o Fundo de Garantia do Tempo de Serviço, um valor depositado pelo empregador que o trabalhador pode sacar em situações específicas."],
+["o que é bitcoin","Bitcoin é uma criptomoeda, uma forma de dinheiro digital que funciona sem um banco central, registrada numa blockchain."],
+["o que significa cpf","CPF é o Cadastro de Pessoas Físicas, documento usado pela Receita Federal para identificar contribuintes no Brasil."],
+["o que significa cnpj","CNPJ é o Cadastro Nacional da Pessoa Jurídica, usado para identificar empresas no Brasil."],
+["o que é pib","PIB é o Produto Interno Bruto, a soma de tudo o que um país produz em bens e serviços em um determinado período."],
+["o que é selic","A Selic é a taxa básica de juros da economia brasileira, definida pelo Banco Central, usada como referência para outras taxas."],
+["o que é cdi","CDI é uma taxa de referência do mercado financeiro, bem próxima da Selic, muito usada para indicar o rendimento de investimentos."],
+["diferença entre ação e fundo imobiliário","Ação é uma fração de uma empresa; fundo imobiliário reúne vários investidores para aplicar em imóveis ou títulos ligados a imóveis."],
+["o que é day trade","Day trade é a compra e venda do mesmo ativo financeiro no mesmo dia, buscando lucro com a variação de preço."],
+["o que é diversificação de investimentos","É a estratégia de espalhar o dinheiro em diferentes tipos de investimento para reduzir o risco."],
+["como funciona o cartão de crédito","O cartão de crédito permite comprar agora e pagar depois, numa fatura mensal; usado sem cuidado, pode gerar dívidas com juros altos."],
+["o que é score baixo","Um score baixo indica maior risco de inadimplência aos olhos dos bancos, o que pode dificultar crédito ou aumentar os juros oferecidos."],
+["como aumentar o score de crédito","Pague contas em dia, mantenha o CPF regularizado, use crédito com moderação e evite negativações."],
+["o que é inadimplência","Inadimplência é o não pagamento de uma dívida na data combinada."],
+["o que é taxa selic meta","É a meta definida pelo Comitê de Política Monetária (Copom) para a taxa básica de juros da economia."],
+["o que fazer com dinheiro parado","Dinheiro parado perde valor com a inflação; vale considerar reserva de emergência, renda fixa ou outros investimentos conforme seu objetivo."],
+["o que é mercado de ações","É o ambiente onde se compram e vendem ações de empresas listadas em bolsa."],
+["o que é ibovespa","Ibovespa é o principal índice da bolsa de valores brasileira, que reúne as ações mais negociadas."],
+["o que é meta financeira","É um objetivo específico de dinheiro, com valor e prazo definidos, como juntar para uma viagem ou uma reserva."],
+["por que fazer um planejamento financeiro","Ajuda a entender para onde o dinheiro vai, evitar dívidas, alcançar metas e lidar melhor com imprevistos."],
+["o que é taxa de administração","É uma cobrança anual feita por fundos de investimento pela gestão do dinheiro aplicado."],
+["o que é come cotas","É um recolhimento antecipado de Imposto de Renda que acontece em maio e novembro em alguns fundos de investimento."],
+["o que é lci|o que é lca|lci e lca","LCI e LCA são títulos de renda fixa emitidos por bancos, ligados ao crédito imobiliário (LCI) e ao agronegócio (LCA). Para pessoa física, o rendimento é isento de Imposto de Renda e costuma haver prazo de carência."],
+["o que é fgc|fundo garantidor de créditos|meu dinheiro no banco está seguro","O FGC protege depósitos e alguns investimentos (como CDB, LCI, LCA e poupança) caso a instituição quebre, até R$ 250 mil por CPF em cada instituição. Confirme os limites atuais no site do FGC."],
+["como funciona o imposto de renda sobre investimentos|tabela regressiva","Na renda fixa o IR é regressivo: quanto mais tempo o dinheiro fica aplicado, menor a alíquota (de 22,5% até 180 dias a 15% acima de 720 dias). É retido na fonte no resgate; confirme se as regras mudaram."],
+["o que é iof","IOF é um imposto sobre operações financeiras, como crédito, câmbio e seguros. Em investimentos, só incide em resgates feitos nos primeiros 30 dias."],
+["o que é ipca","IPCA é o índice oficial de inflação do Brasil, medido pelo IBGE. Serve de referência para reajustes e para investimentos atrelados à inflação, como o Tesouro IPCA+."],
+["o que é tesouro selic","É o título público que acompanha a taxa Selic, de baixo risco e com liquidez diária; muito usado para a reserva de emergência."],
+["o que é tesouro ipca|tesouro ipca+","Título público que paga a inflação (IPCA) mais uma taxa fixa combinada na compra, protegendo seu poder de compra no longo prazo. Antes do vencimento o preço oscila, por isso é mais indicado para prazos longos."],
+["o que é tesouro prefixado","Título público com rentabilidade fixa definida na compra. Se mantido até o vencimento, você sabe quanto vai receber; se vender antes, o preço pode variar."],
+["o que é marcação a mercado","É a atualização diária do preço de um título conforme os juros do mercado. Por isso, vender antes do vencimento pode render menos ou mais do que o esperado."],
+["o que é taxa nominal e taxa real","Taxa nominal é o rendimento bruto anunciado; taxa real é o que sobra depois de descontar a inflação. O que importa para o seu poder de compra é a real."],
+["o que é perfil de investidor|qual meu perfil de investidor","É a sua tolerância a risco: conservador (prioriza segurança), moderado (aceita alguma oscilação) ou arrojado (busca mais retorno e aceita perdas temporárias). Prazo e objetivo também contam."],
+["o que é risco e retorno|relação entre risco e retorno","Em geral, quanto maior o retorno potencial, maior o risco de perda. Promessa de ganho alto sem risco é sinal de alerta."],
+["o que é etf|o que é fundo de índice","ETF é um fundo negociado em bolsa que replica um índice, como o Ibovespa. Permite diversificar comprando um único papel, geralmente com custo baixo."],
+["o que são fundos de investimento|como funciona um fundo de investimento","No fundo, vários investidores juntam dinheiro e um gestor aplica por eles, cobrando taxas. Antes de investir, veja a política, as taxas e o histórico de risco."],
+["o que é fii|o que são fundos imobiliários","FII é um fundo que investe em imóveis ou papéis do setor e paga rendimentos mensais aos cotistas. As cotas são negociadas em bolsa e oscilam de preço."],
+["o que são dividendos","Dividendos são parte do lucro que uma empresa distribui aos acionistas. Nem toda empresa paga, e o valor pode mudar de um ano para o outro."],
+["o que é debênture","Debênture é um título de dívida emitido por empresas para captar dinheiro. Costuma pagar mais que o CDB, mas não é coberta pelo FGC, então o risco é maior."],
+["o que é previdência privada|vale a pena previdência privada","É um investimento de longo prazo para a aposentadoria, em dois formatos: PGBL e VGBL. Vale comparar taxas, tabela de imposto e se combina com o seu objetivo."],
+["diferença entre pgbl e vgbl","No PGBL dá para deduzir até 12% da renda bruta anual no IR (declaração completa) e o imposto incide sobre o total resgatado. No VGBL não há dedução e o imposto incide só sobre o rendimento."],
+["o que é aporte mensal|o que é aporte","Aporte é o valor que você investe regularmente. Aportar todo mês, mesmo pouco, costuma pesar mais do que tentar acertar o melhor momento."],
+["o que é rebalanceamento da carteira|rebalancear carteira","É ajustar a carteira periodicamente para voltar às proporções planejadas, vendendo o que cresceu demais e reforçando o que ficou para trás."],
+["o que é patrimônio líquido","É tudo o que você tem (dinheiro, investimentos, bens) menos o que deve. Acompanhar a evolução mostra se você está de fato enriquecendo."],
+["o que é fluxo de caixa","É o movimento de entradas e saídas de dinheiro em um período. Fluxo positivo significa que entra mais do que sai."],
+["o que é ativo e passivo","Ativo é o que guarda valor ou coloca dinheiro no seu bolso (como investimentos); passivo é o que gera despesas ou dívidas."],
+["o que é renda passiva","É a renda que chega sem trabalho diário, como aluguéis, dividendos e juros. Normalmente exige capital ou tempo investido antes."],
+["o que é independência financeira|o que é fire","É ter patrimônio suficiente para que os rendimentos cubram seus gastos, sem depender de salário. Começa com poupar de forma consistente e controlar o padrão de vida."],
+["o que é custo de oportunidade","É o que você deixa de ganhar ao escolher uma opção em vez de outra. Gastar R$ 500 hoje também significa abrir mão do que esse valor renderia investido."],
+["o que são gastos fixos e variáveis","Fixos se repetem com valor parecido (aluguel, mensalidade); variáveis mudam todo mês (mercado, lazer). Os variáveis são onde costuma ser mais fácil economizar."],
+["o que é método dos envelopes|método das caixas","É dividir o dinheiro em envelopes (ou caixas) por objetivo, como reserva, contas e lazer, e gastar só o que está em cada um. No Nexo você faz isso com as caixas: 'separa 500 para reserva'."],
+["o que é pague-se primeiro|pague a si mesmo primeiro","É separar a parte da poupança assim que o dinheiro entra, antes de gastar. Assim, investir deixa de depender da sobra no fim do mês."],
+["o que é efeito latte|gastos pequenos","É o impacto de pequenos gastos diários que passam despercebidos, como lanches e assinaturas. Somados no mês, podem virar um valor relevante; registrar tudo ajuda a enxergar."],
+["o que é inflação do estilo de vida","É aumentar o padrão de gastos toda vez que a renda sobe, o que impede de guardar mais. Uma saída é destinar parte de cada aumento direto para investimento."],
+["como definir uma meta financeira|como criar metas financeiras","Defina o valor, o prazo e o motivo, divida pelo número de meses para achar o aporte mensal e acompanhe o progresso. Exemplo: R$ 6.000 em 12 meses = R$ 500 por mês."],
+["como começar a investir|por onde começar a investir|sou iniciante","Primeiro quite dívidas caras e monte a reserva de emergência. Depois comece por opções simples de renda fixa, estude o básico e aumente o risco aos poucos, conforme seu perfil e objetivo."],
+["como montar uma reserva de emergência|quanto guardar na reserva","Calcule seus gastos essenciais do mês e multiplique por 3 a 6 (por 6 a 12 se sua renda é variável). Guarde em algo seguro e de resgate rápido."],
+["onde investir a reserva de emergência|onde colocar a reserva de emergência","Prefira segurança e resgate rápido: Tesouro Selic, CDB com liquidez diária de banco sólido ou fundos DI de baixa taxa. Evite renda variável para a reserva."],
+["devo pagar dívida ou investir|compensa pagar dívida ou investir","Se a dívida tem juros maiores que o rendimento do investimento (cartão, cheque especial), quitar costuma compensar mais. Mantenha uma pequena reserva para não voltar a se endividar."],
+["o que é método bola de neve|bola de neve das dívidas","Você paga o mínimo de todas as dívidas e coloca todo o extra na menor, uma de cada vez. Dá motivação rápida, porque as dívidas vão sendo eliminadas."],
+["o que é método avalanche|avalanche das dívidas","Você prioriza a dívida de maior juros e paga o mínimo nas outras. Costuma ser o método que mais economiza em juros no total."],
+["como negociar uma dívida|como renegociar dívidas","Levante o total que deve, veja quanto cabe no orçamento, procure o credor e peça desconto à vista ou parcelamento menor. Compare ofertas e só feche se a parcela couber no mês."],
+["o que é cheque especial","É um limite que o banco libera quando sua conta fica negativa. Os juros são altos, então use só por poucos dias, como último recurso."],
+["o que é empréstimo consignado","É um empréstimo com parcelas descontadas direto na folha ou no benefício; por ter menos risco para o banco, os juros costumam ser menores. Mesmo assim, cuide para não comprometer demais a renda."],
+["o que é cet|custo efetivo total","CET é o custo total de um empréstimo ou financiamento: juros, tarifas, seguros e impostos. Compare ofertas pelo CET, não só pela taxa de juros."],
+["diferença entre sac e price|o que é sac|o que é tabela price","No SAC as parcelas começam maiores e diminuem ao longo do tempo, e o total de juros costuma ser menor. Na Price as parcelas são fixas e começam menores, mas o custo total tende a ser maior."],
+["vale a pena financiar um imóvel|financiar ou alugar","Depende da entrada, dos juros, do tempo que pretende ficar e da sua estabilidade financeira. Compare o custo total do financiamento com o aluguel somado ao que a entrada renderia investida."],
+["como funciona a fatura do cartão|data de fechamento da fatura|melhor dia de compra","A fatura fecha numa data e vence alguns dias depois. O melhor dia para comprar costuma ser o dia seguinte ao fechamento: a compra entra só na próxima fatura e você ganha mais prazo."],
+["parcelado sem juros vale a pena|compra parcelada","Sem juros, parcelar ajuda o fluxo de caixa, mas muitas parcelas somadas comprometem o orçamento futuro. Veja se o preço à vista tem desconto e se a parcela cabe no mês."],
+["comprar à vista ou parcelado|à vista ou a prazo","Compare o desconto à vista com o que o dinheiro renderia investido até o fim do parcelamento. Se o desconto for grande, à vista tende a compensar; sem desconto, parcelar sem juros pode ser melhor."],
+["como usar o cartão de crédito com responsabilidade|dicas para usar cartão de crédito","Gaste só o que pagaria no débito, acompanhe a fatura durante o mês e pague o valor total sempre. Evite o rotativo e o parcelamento da fatura."],
+["o que é negativação|nome sujo","É quando o CPF é registrado em cadastros de inadimplentes por dívida em atraso, o que dificulta conseguir crédito. Quitar ou renegociar a dívida leva à retirada do registro."],
+["como consultar meu score|onde ver meu score de crédito","Dá para consultar o score gratuitamente em plataformas dos bureaus de crédito e em apps de bancos. Consultar o próprio score não derruba a pontuação."],
+["o que é open finance","Open Finance permite compartilhar seus dados entre instituições financeiras, com a sua autorização, para comparar ofertas e simplificar a vida financeira. Você pode revogar o consentimento quando quiser."],
+["como evitar golpes financeiros|como não cair em golpe|golpe do pix","Nunca passe senhas, tokens ou códigos, desconfie de urgência e de promessas de lucro garantido, e confira sempre o destinatário antes de enviar um Pix. Em caso de golpe, avise o banco imediatamente."],
+["o que é pirâmide financeira|como identificar pirâmide","É um esquema em que os ganhos vêm de novos participantes e não de um negócio real. Sinais: retorno alto e garantido, foco em recrutar pessoas e pouca transparência."],
+["investimento com rentabilidade garantida alta é golpe|promessa de lucro garantido","Desconfie. Retorno alto sempre vem com risco, e rentabilidade muito acima do mercado garantida é um dos sinais mais comuns de golpe. Confira se a empresa é autorizada pela CVM ou pelo Banco Central."],
+["o que é cvm","A CVM é a Comissão de Valores Mobiliários, órgão que regula e fiscaliza o mercado de capitais no Brasil, como ações e fundos."],
+["o que é banco central","O Banco Central é a autoridade monetária do Brasil: define a Selic, supervisiona os bancos e cuida do Pix e da estabilidade do sistema financeiro."],
+["o que é mei|como funciona o mei","MEI é a forma simplificada de formalizar um pequeno negócio, com CNPJ, contribuição mensal fixa (DAS) e limite anual de faturamento. Confira o limite vigente no Portal do Empreendedor."],
+["devo misturar dinheiro pessoal e do negócio|separar conta pessoal e empresarial","Não. Separar as contas mostra o lucro real do negócio, facilita os impostos e protege seu orçamento pessoal."],
+["como declarar imposto de renda|quem precisa declarar imposto de renda","A obrigatoriedade depende de renda, bens e operações no ano, e as regras mudam. Consulte as regras do ano no site da Receita Federal e guarde comprovantes de renda, despesas dedutíveis e informes."],
+["o que é 13º salário|como funciona o 13 salário","É um pagamento extra a trabalhadores CLT, em geral dividido em duas parcelas. Uma boa ideia é usá-lo para quitar dívidas, reforçar a reserva ou investir antes de gastar."],
+["o que fazer com o 13º salário|o que fazer com dinheiro extra|o que fazer com bônus","Primeiro quite dívidas caras, depois complete a reserva de emergência e invista o restante. Separe uma parte pequena para lazer, para o plano ser sustentável."],
+["o que fazer com o primeiro salário|primeiro salário","Monte um orçamento simples, comece uma reserva e separe uma parte para investir, mesmo que pequena. Criar o hábito cedo vale mais que o valor."],
+["como ensinar educação financeira para crianças|mesada para crianças","Use a mesada para ensinar a escolher, poupar para metas e lidar com limites. Deixar a criança planejar uma compra pequena é um ótimo exercício."],
+["como economizar no mercado|dicas para economizar no supermercado","Faça lista, compare preços por kg ou litro, evite ir com fome, aproveite promoções de itens que você já usa e planeje as refeições da semana."],
+["como cortar gastos|como reduzir despesas","Comece pelo maior gasto variável, revise assinaturas e contratos (internet, plano de celular), renegocie o que for possível e defina um limite para cada categoria."],
+["como juntar dinheiro|como guardar dinheiro|não consigo guardar dinheiro","Automatize: separe um valor fixo logo que o dinheiro entra, mesmo pequeno, e aumente aos poucos. Registrar os gastos ajuda a descobrir de onde tirar esse valor."],
+["ganho pouco como organizar|como organizar o dinheiro ganhando pouco","Renda baixa pede ainda mais organização: liste o essencial primeiro, corte o que não é prioridade, evite dívidas caras e guarde qualquer valor, mesmo pequeno, para criar o hábito."],
+["tenho medo de investir|como perder o medo de investir","É normal. Comece com investimentos simples e seguros, aprenda aos poucos e invista valores pequenos. A confiança vem com conhecimento e tempo."],
+["estou endividado|estou cheio de dívidas|não consigo pagar minhas contas","Calma, dá para sair disso. Liste todas as dívidas, veja o que é essencial pagar primeiro, renegocie as de juros mais altos e corte gastos não essenciais. Ir passo a passo funciona."],
+["gasto mais do que ganho|estou gastando mais do que ganho","O primeiro passo é enxergar para onde vai o dinheiro: registre cada gasto por uns 30 dias. Com os dados, dá para escolher onde cortar e voltar a fechar o mês no azul."],
+["o que é câmbio|por que o dólar sobe","Câmbio é a taxa de troca entre moedas. O dólar sobe ou desce por fatores como juros, economia, cenário político e fluxo de dinheiro entre países."],
+["vale a pena investir em criptomoedas|cripto é seguro","Criptomoedas são de alto risco e muito voláteis. Se decidir investir, use só uma pequena parte da carteira, dinheiro que possa perder, e nunca a reserva de emergência."],
+["o que é bolsa de valores|o que é b3","A B3 é a bolsa de valores do Brasil, onde se negociam ações, fundos imobiliários, ETFs e outros ativos."],
+["como comprar ações|como começar na bolsa","Abra conta em uma corretora, estude as empresas e o seu perfil de risco e comece com valores pequenos e visão de longo prazo. Evite decidir por dica ou modismo."],
+["o que é corretora de valores","É a instituição que faz a ponte entre você e o mercado financeiro, permitindo comprar e vender ativos. Verifique se é autorizada e compare taxas."],
+["como registrar um gasto|como adicionar um gasto|como lançar despesa","É só escrever, por exemplo: 'gastei 30 na alimentação' ou '15 no transporte'. Eu mostro o que entendi e você confirma antes de salvar."],
+["como registrar uma receita|como adicionar um ganho","Escreva algo como 'recebi 2000 de salário' ou 'ganhei 150 de freela'. Eu proponho o registro e você confirma."],
+["como separar dinheiro em caixas|como criar uma caixa|como usar as caixas","Diga, por exemplo, 'separa 500 para reserva' ou 'divide 1000 em 50% contas, 30% lazer e resto reserva'. As caixas aparecem na aba Saldos."],
+["como ver um gráfico dos meus gastos|como ver gráficos","Peça, por exemplo, 'mostra um gráfico de pizza do mês' ou 'ranking dos gastos'. Dá para trocar o tipo e o período tocando nos botões do gráfico."],
+["como apagar um registro|como corrigir um gasto errado","Diga 'apaga o último registro' ou, se o valor estiver errado, 'na verdade foram 12'. Também dá para manter o dedo sobre sua mensagem para apagá-la e desfazer o que ela fez."],
+["meus dados estão seguros|onde ficam meus dados|o app funciona offline","Seus dados ficam só no seu aparelho, no navegador, e o app funciona sem internet. Se você limpar os dados do navegador, as informações podem ser perdidas."],
+["o que é saldo livre","É o que sobra do seu saldo depois de descontar o que você separou em caixas. É o valor realmente disponível para gastar."],
+["como ensinar uma resposta nova ao nexo|como ensinar o nexo","Escreva: 'aprenda: sua pergunta -> a resposta'. Depois disso passo a responder isso sozinho, e você pode remover na aba Memória."],
+["o que é a aba memória|o que o nexo lembra","A aba Memória guarda abreviações, preferências e fatos que você me pediu para lembrar, como 'lembra que minha meta é a viagem'. Você pode esquecer qualquer item quando quiser."],
+["como criar uma abreviação|o que são abreviações","Defina assim: 'define G = ganhei'. Depois, 'G 50' é entendido como receita de 50, e 'A 20' como gasto em alimentação, conforme o que você definiu."],
+["como ver quanto gastei|como consultar meus gastos|como somar gastos por categoria","Pergunte, por exemplo, 'quanto gastei com alimentação este mês' ou 'quanto recebi esta semana'. Funciona com hoje, ontem, semana, mês, mês passado, ano e total."],
+["posso fazer perguntas de continuação|o nexo lembra do assunto|conversa contínua","Pode. Depois de uma consulta, continue com 'e no transporte?' ou 'e no mês passado?' que eu mantenho o assunto e só troco o que você mudou."],
+["como ver o resumo do mês|resumo financeiro","Diga 'resumo do mês' (ou da semana, do ano). Mostro receitas, despesas, resultado e as maiores categorias de gasto."],
+["quais categorias existem|como funcionam as categorias","As categorias padrão são Alimentação, Transporte, Educação, Moradia, Saúde, Lazer, Produtos e serviços pessoais e Investimentos. Se você usar outra palavra, eu crio uma categoria nova."],
+["como criar uma meta de compra|como criar uma meta de economia|como criar meta","Diga, por exemplo, 'quero juntar 3000 para um notebook em 6 meses'. Eu crio a caixa da meta, calculo quanto guardar por mês e peço sua confirmação."],
+["como acompanhar minhas metas|como ver o progresso da meta","Pergunte 'como estão minhas metas' ou 'quanto falta para o notebook'. O progresso também aparece na aba Saldos."],
+["como guardar dinheiro para uma meta|como colocar dinheiro na meta","Diga 'separa 300 para notebook': o valor sai do saldo livre e entra na caixa da meta. Para tirar, diga 'tira 100 do notebook'."],
+["como calcular quanto guardar por mês para uma meta","Pergunte 'quanto preciso guardar para juntar 3000 em 6 meses' e eu faço a conta. Ela divide o valor pelos meses e não conta rendimento."],
+["como apagar uma meta|como apagar uma caixa","Diga 'apaga caixa notebook'. O dinheiro que estava nela volta para o saldo livre."],
+["como mover dinheiro entre caixas|como transferir entre caixas","Diga 'transfere 200 de reserva para viagem'. Eu mostro a mudança e você confirma."],
+["como dividir o salário","Diga 'divide 3000 em 50% contas, 30% lazer e resto reserva'. Eu calculo os valores e você confirma antes de aplicar."],
+["como atualizar o rendimento de um investimento|como informar rendimento","Diga 'Tesouro agora vale 2100'. Eu atualizo a caixa e registro a diferença como rendimento ou perda."],
+["como usar a calculadora|como fazer contas","Digite 'calcula 120*3' ou 'quanto é 15% de 200'. Também aceito contas diretas, como 1500-300."],
+["como cancelar uma proposta|como desfazer uma alteração","Antes de confirmar, toque em Cancelar ou diga 'cancela'. Depois de confirmado, mantenha o dedo sobre a sua mensagem para apagá-la e desfazer o que ela fez."],
+["o que o nexo consegue fazer|o que posso pedir ao nexo|o que você sabe fazer","Registro gastos e receitas, somo gastos por categoria e período, faço resumos e gráficos, separo dinheiro em caixas, acompanho metas de compra, faço contas e respondo dúvidas de finanças."],
+["como organizar meus gastos|como organizar minhas finanças","Registre cada gasto na hora, use categorias consistentes, separe o dinheiro em caixas por objetivo e peça o resumo do mês toda semana. Constância vale mais que perfeição."],
+["estou ansioso com dinheiro|estou estressado com dinheiro|dinheiro me deixa ansioso","É comum, e dá para aliviar: ver os números reais costuma ser menos assustador do que imaginar. Registre os gastos por alguns dias e montamos um plano pequeno, um passo de cada vez."],
+["preciso de motivação para economizar|me motiva a economizar","Lembre do motivo: cada real guardado é uma escolha por algo que importa mais. Comece com uma meta pequena e visível; ver o progresso na caixa é um ótimo combustível."],
+["comprei por impulso|me arrependi de uma compra","Acontece com todo mundo. Veja se dá para devolver ou revender e registre o gasto sem culpa, para aprender com ele. Da próxima vez, espere 24 horas antes de comprar."],
+["como evitar compras por impulso","Espere 24 horas antes de comprar, faça lista, tire cartões salvos dos apps e pergunte-se quantas horas de trabalho aquilo custa. Se ainda quiser depois, compre."],
+["recebi um aumento|ganhei um aumento|o que fazer com um aumento","Parabéns! Evite subir o padrão de gastos na mesma proporção: destine pelo menos metade do aumento para dívidas, reserva ou investimentos, e aproveite o resto."],
+["perdi meu emprego|fui demitido|estou desempregado","Sinto muito, e dá para atravessar. Liste os gastos essenciais, corte o resto temporariamente e preserve sua reserva. Veja direitos como verbas rescisórias, FGTS e seguro-desemprego, conforme sua situação."],
+["vou ter um filho|vou ser pai|vou ser mãe|gastos com bebê","Parabéns! Comece cedo: estime gastos com saúde, enxoval e rotina, ajuste o orçamento e aumente a reserva de emergência. Uma meta mensal para o bebê ajuda."],
+["vou me casar|planejar casamento|como planejar o casamento","Defina um teto de gastos junto com a outra pessoa, priorize o que mais importa e crie uma meta com prazo. Evite financiar a festa; quanto antes começar a guardar, menos aperto."],
+["como conversar sobre dinheiro com o parceiro|como falar de dinheiro com o parceiro|meu parceiro gasta demais","Escolha um momento calmo, comece pelos objetivos em comum e coloque os números na mesa. Combinem regras simples: contas da casa, valor de gasto livre sem consulta e metas compartilhadas."],
+["como dividir as contas da casa|como dividir despesas com o parceiro|dividir contas da república","Pode ser meio a meio ou proporcional à renda de cada um. Combine quais contas entram, quem paga o quê e acerte numa data fixa para evitar atritos."],
+["tenho vergonha das minhas dívidas|me sinto culpado pelas dívidas","Dívida é uma situação, não um defeito seu, e muita gente passa por isso. Olhar o problema de frente já é o primeiro passo; vamos listar tudo e montar um plano."],
+["como ficar motivado com as metas|desanimei com minha meta","Divida a meta em etapas menores e comemore cada uma. Se atrasou, ajuste o prazo ou o valor em vez de desistir: uma meta mais longa ainda é uma meta cumprida."],
+["o que é saúde financeira","É viver com as contas em dia, ter reserva de emergência, controlar dívidas e conseguir guardar para os seus objetivos. Não depende de ganhar muito, e sim de organização."],
+["meu dinheiro acaba antes do fim do mês|o dinheiro nunca sobra","Geralmente há gastos pequenos escapando. Registre tudo por 30 dias, separe o dinheiro das contas fixas assim que ele entra e deixe um valor limitado para os gastos variáveis."],
+["quanto tempo leva para juntar dinheiro|quanto tempo para juntar","É só dividir: meta ÷ valor guardado por mês. Para juntar R$ 6.000 guardando R$ 500 por mês, são 12 meses. Me diga a meta e o prazo e eu calculo o valor mensal."],
+["como juntar dinheiro para viajar|como juntar para uma viagem","Estime o custo total (passagem, hospedagem, passeios e uma folga de 15%), defina o prazo e divida por mês. Separe numa caixa só da viagem e acompanhe o progresso."],
+["como juntar dinheiro para um celular novo|como juntar para comprar um celular","Defina o valor, divida pelos meses até a troca e guarde numa caixa própria. Em geral, esperar e comprar à vista com desconto sai mais barato que parcelar com juros."],
+["como juntar dinheiro para comprar um carro|como juntar para o carro","Defina o valor, pense no custo total (IPVA, seguro, manutenção, combustível) e decida entre à vista, consórcio ou financiamento. Uma boa entrada reduz muito os juros."],
+["como juntar para a entrada de um imóvel|como juntar para comprar uma casa","Estime a entrada e os custos extras (escritura, documentação), defina um prazo e guarde todo mês. Para prazos longos, vale buscar rendimento acima da inflação."],
+["como juntar dinheiro para um curso|como juntar para a faculdade","Calcule o custo total do curso e do material, divida pelo prazo e guarde numa caixa só para isso. Veja bolsas, descontos e condições de pagamento à vista."],
+["como juntar dinheiro para o natal|como juntar para presentes","Liste as pessoas e o valor de cada presente, some e divida pelos meses até dezembro. Guardar um pouco todo mês evita cartão e dívida no fim do ano."],
+["como planejar despesas anuais|como se preparar para ipva e iptu|despesas que vêm uma vez por ano","Some as despesas anuais (IPVA, IPTU, matrícula, seguro) e divida por 12. Guarde esse valor todo mês numa caixa própria, e elas deixam de ser surpresa."],
+["como definir uma meta realista|meta realista","Veja quanto sobra hoje depois das contas essenciais e use uma fração disso para começar. É melhor uma meta menor que você cumpre do que uma grande que abandona."],
+["o que fazer se não conseguir cumprir a meta|atrasei minha meta","Sem drama: veja o que mudou, ajuste o prazo ou o valor mensal e siga em frente. Retomar com um plano realista vale mais que desistir."],
+["onde guardar o dinheiro de uma meta de curto prazo|onde guardar dinheiro da meta","Para até 2 anos, priorize segurança e resgate fácil: Tesouro Selic, CDB com liquidez diária ou fundo DI. Evite renda variável, pois o valor pode oscilar quando você precisar."],
+["o que são metas de curto, médio e longo prazo|metas de curto médio e longo prazo","Curto prazo é até 1 ano (viagem, celular); médio, de 1 a 5 anos (carro, entrada); longo, acima de 5 anos (aposentadoria). O prazo define onde guardar e quanto risco aceitar."],
+["como funciona o consórcio|o que é consórcio","No consórcio, um grupo contribui todo mês e, por sorteio ou lance, alguém é contemplado com a carta de crédito. Não tem juros, mas há taxa de administração e não há data garantida de contemplação."],
+["vale a pena comprar a prazo para uma meta|devo comprar antes de juntar","Em geral compensa juntar primeiro: você paga menos, ganha desconto à vista e não assume dívida. Só faz sentido antecipar se a necessidade for urgente e a parcela couber folgada."],
+["quanto devo guardar por mês|quanto devo poupar por mês","Uma referência comum é 20% da renda, mas começar com 5% ou 10% já vale. O ideal é o valor que cabe sem comprometer o essencial; aumente aos poucos."],
+["o que são gastos essenciais|o que é gasto essencial","São os gastos de que você não abre mão: moradia, alimentação básica, transporte, saúde, educação e contas de consumo. São os primeiros a pagar no mês."],
+["o que são gastos supérfluos|o que é gasto supérfluo","São gastos que dão prazer, mas não são necessários, como delivery frequente, assinaturas pouco usadas e compras por impulso. Não precisam sumir, só caber num limite."],
+["como categorizar gastos|como separar gastos por categoria","Use poucas categorias claras, como moradia, alimentação, transporte, saúde, lazer e educação, e mantenha o mesmo critério sempre, para comparar mês a mês."],
+["como definir limite de gastos por categoria|limite por categoria","Olhe a média dos últimos meses, defina um teto para cada categoria dentro da sua renda e ajuste o que passar. Depois, acompanhe quanto já gastou em cada uma durante o mês."],
+["o que é orçamento base zero|orçamento base zero","É dar um destino para cada real que entra, de modo que receita menos gastos, metas e poupança chegue a zero. Nada fica sem função."],
+["como controlar gastos com delivery|como gastar menos com ifood","Registre quanto gasta por mês com delivery, defina um teto e troque parte dos pedidos por marmitas ou refeições planejadas. Muitas vezes a taxa de entrega pesa mais que o lanche."],
+["como controlar assinaturas|como cancelar assinaturas que não uso","Liste as assinaturas no extrato e na fatura, veja o que usou no último mês e cancele o resto. Revise a lista a cada trimestre."],
+["como separar o dinheiro de lazer|quanto gastar com lazer","Reserve um valor mensal para lazer numa caixa própria e gaste só dele. Assim você aproveita sem culpa e sem comprometer as contas."],
+["como separar contas fixas e variáveis|como organizar contas fixas","Liste as fixas com a data de vencimento, some o total e separe esse valor assim que o salário cair. O que sobrar é o que dá para gastar nas variáveis."],
+["o que é gasto recorrente","É um gasto que se repete com frequência, como aluguel, mensalidades e assinaturas. Conhecer os recorrentes ajuda a prever o mês e a identificar onde cortar."],
+["o que são gastos sazonais","São gastos que aparecem em épocas específicas, como material escolar, presentes e impostos anuais. Prever e guardar por mês evita sustos."],
+["o que é seguro-desemprego|como funciona o seguro desemprego","É um benefício temporário pago a quem foi demitido sem justa causa, desde que cumpra os requisitos. Confira regras e prazos no site do governo ou no Sine."],
+["o que é seguro de vida|vale a pena fazer seguro de vida","É um seguro que paga uma indenização aos beneficiários em caso de morte ou invalidez, conforme a apólice. Faz mais sentido para quem tem dependentes da própria renda."],
+["como funciona a aposentadoria pelo inss|o que é inss","O INSS é a previdência pública: você contribui durante a vida de trabalho e, cumprindo idade mínima e tempo de contribuição, recebe o benefício. Consulte sua situação no Meu INSS."],
+["diferença entre cdb pós-fixado e prefixado|o que é cdb pós-fixado","No pós-fixado a rentabilidade acompanha um índice, geralmente o CDI; no prefixado a taxa é definida na compra. O pós oscila com os juros; o pré dá previsibilidade se mantido até o vencimento."],
+["o que é cdb com liquidez diária","É um CDB que permite resgate a qualquer momento, sem perder a rentabilidade já acumulada. Costuma render um pouco menos que o de prazo fixo, mas serve bem para a reserva."],
+["o que é fundo di","É um fundo de renda fixa que busca acompanhar o CDI. É simples e de baixo risco, mas a taxa de administração pode comer parte do rendimento, então compare."],
+["o que é fundo multimercado","É um fundo que pode investir em vários mercados (juros, ações, câmbio) com estratégias variadas. Costuma ter mais risco e taxas mais altas; entenda a estratégia antes."],
+["o que é carteira de investimentos|o que é carteira","É o conjunto de todos os seus investimentos. Uma boa carteira combina ativos diferentes, de acordo com seu perfil, prazo e objetivos."],
+["o que é taxa de corretagem|o que é taxa de custódia","Corretagem é a taxa por operação na bolsa; custódia é a taxa pela guarda dos ativos. Muitas corretoras zeraram ambas, mas vale conferir antes de abrir conta."],
+["o que é swing trade|o que é buy and hold","Swing trade é comprar e vender em dias ou semanas, aproveitando oscilações. Buy and hold é comprar e manter por muitos anos. A segunda exige menos tempo e costuma ter menos custos."],
+["o que é análise fundamentalista|o que é análise técnica","A fundamentalista avalia a empresa (lucro, dívidas, setor); a técnica estuda gráficos e histórico de preços. Muitos investidores de longo prazo preferem a fundamentalista."],
+["o que é dividend yield","É quanto uma ação ou fundo pagou de dividendos nos últimos 12 meses em relação ao preço. Um número muito alto pode indicar risco, não só oportunidade."],
+["o que é p/l|o que é preço sobre lucro","P/L é o preço da ação dividido pelo lucro por ação. Dá uma ideia de quantos anos de lucro o mercado está pagando e deve ser comparado com empresas do mesmo setor."],
+["como calcular juros compostos|fórmula dos juros compostos","Montante = capital × (1 + taxa)^tempo. Exemplo: R$ 1.000 a 1% ao mês por 12 meses viram cerca de R$ 1.126,83. Taxa e tempo precisam estar na mesma unidade."],
+["o que é a regra dos 72","É um atalho: divida 72 pela taxa de juros anual para estimar em quantos anos o dinheiro dobra. A 8% ao ano, cerca de 9 anos."],
+["o que é valor presente e valor futuro","Valor futuro é quanto um dinheiro de hoje valerá adiante com juros; valor presente é quanto um valor futuro vale hoje. Ajudam a comparar opções em momentos diferentes."],
+["o que é deflação","É a queda generalizada dos preços. Parece bom, mas pode indicar economia fraca e levar as pessoas a adiar compras."],
+["o que é recessão","É um período de queda prolongada da atividade econômica, com menos produção, renda e emprego. Em recessões, vale reforçar a reserva e evitar dívidas novas."],
+["o que é déficit e superávit","Déficit é quando se gasta mais do que se arrecada; superávit é quando sobra. Vale para o governo, para empresas e também para o seu orçamento."],
+["o que é dívida pública","É o que o governo deve a quem emprestou dinheiro a ele, em grande parte por meio dos títulos do Tesouro. Quem compra Tesouro Direto empresta ao governo."],
+["o que é spread bancário","É a diferença entre a taxa que o banco cobra nos empréstimos e a que paga para captar dinheiro. Quanto maior o spread, mais caro o crédito."],
+["vale a pena investir em ouro|o que é ouro como investimento","O ouro costuma servir como proteção em crises, mas não gera renda e oscila. Pode ser uma pequena parte da carteira, não a base."],
+["o que é conta digital|vale a pena conta digital","É uma conta aberta e usada pelo app, geralmente com menos tarifas. Compare tarifas e serviços e confirme se a instituição é autorizada pelo Banco Central."],
+["o que é ted e doc|diferença entre ted e pix","TED é uma transferência entre bancos feita em horário bancário; o DOC foi encerrado. O Pix funciona 24 horas, é instantâneo e costuma ser grátis para pessoas físicas."],
+["o que é boleto|como pagar boleto","É um documento de cobrança com código de barras, pago em bancos, apps ou lotéricas. Confira sempre o beneficiário antes de pagar, pois há golpes com boletos falsos."],
+["o que é débito automático|vale a pena débito automático","É a cobrança de uma conta direto da sua conta bancária na data do vencimento. Evita atrasos, mas exige saldo suficiente e atenção para não ser pego de surpresa."],
+["o que é cartão pré-pago|o que é cartão de débito","O débito desconta direto da sua conta no ato da compra; o pré-pago funciona com saldo carregado antes. Nenhum gera fatura nem dívida de cartão."],
+["o que é cooperativa de crédito","É uma instituição financeira de propriedade dos próprios associados, que costuma oferecer taxas competitivas e distribui as sobras entre os cooperados. Tem fundo garantidor próprio, o FGCoop."],
+["o que é portabilidade de crédito|como reduzir juros de um empréstimo","É transferir sua dívida para outro banco que ofereça juros menores. É um direito do cliente: peça propostas e compare o CET antes de fechar."],
+["o que é empréstimo pessoal|vale a pena empréstimo pessoal","É um crédito sem garantia, com juros mais altos que o consignado ou o financiamento. Use para necessidades reais, compare o CET e veja se a parcela cabe com folga."],
+["o que é carência em um investimento|o que é carência","É o período em que o dinheiro não pode ser resgatado. Antes de investir, confira se há carência e se isso combina com a sua necessidade de liquidez."],
+["o que é taxa de juros efetiva|taxa efetiva","É a taxa realmente cobrada num período, já considerando a capitalização. Pode ser maior que a nominal anunciada; compare sempre pela efetiva ou pelo CET."],
+["como saber se um investimento é confiável|como verificar se uma corretora é confiável","Verifique se a instituição é autorizada pela CVM ou pelo Banco Central, desconfie de retorno garantido muito acima do mercado e entenda o produto antes de aplicar."],
+];
+
+const PAL=['#0A84FF','#30D158','#FF9F0A','#BF5AF2','#FF453A','#64D2FF','#FFD60A','#AC8E68'];
+const TIPOS={pref:'Preferência',abrev:'Abreviação',meta:'Meta',fato:'Sobre você',assunto:'Em andamento',instr:'Instrução'};
+let S={v:4,txs:[],mem:[],chat:[],pots:[],kb:[]},view='chat',pend=null,cur=null;
+const DEF=[['abrev','G = ganhei/recebi'],['abrev','A = alimentação'],['abrev','PS = produtos e serviços pessoais'],['abrev','E = escola'],['abrev','I = investimentos'],['abrev','S = saldo (confirmar pelo contexto)']];
+const hoje=()=>new Date().toLocaleDateString('sv-SE'),nid=a=>(a.reduce((m,x)=>Math.max(m,x.id),0)+1);
+const bal=()=>S.txs.reduce((s,t)=>s+(t.t==='in'?t.v:-t.v),0),sep=()=>S.pots.reduce((s,p)=>s+p.v,0),livre=()=>bal()-sep();
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function load(){try{const l=localStorage.getItem('nexo_offline');if(l)S=Object.assign(S,JSON.parse(l))}catch(e){}migr();render()}
+function migr(){if(!S.pots)S.pots=[];if(!S.kb)S.kb=[];if(S.abbr){Object.entries(S.abbr).forEach(([k,m])=>S.mem.push({id:nid(S.mem),tipo:'abrev',txt:k+' = '+m,d:hoje()}));delete S.abbr}
+ S.mem=S.mem.map(m=>typeof m==='string'?{id:0,tipo:'fato',txt:m,d:hoje()}:m);S.mem.forEach((m,i)=>{if(!m.id)m.id=nid(S.mem)+i});
+ if(!S.mem.length&&!S.txs.length)DEF.forEach(([t,x])=>S.mem.push({id:nid(S.mem),tipo:t,txt:x,d:hoje()}))}
+function save(){S.ts=Date.now();try{localStorage.setItem('nexo_offline',JSON.stringify(S))}catch(e){}}
+function filt(f){f=f||{};return S.txs.filter(t=>(!f.de||t.date>=f.de)&&(!f.ate||t.date<=f.ate)&&(!f.categoria||t.cat.toLowerCase()===String(f.categoria).toLowerCase())&&(!f.tipo||t.t===f.tipo))}
+function grupos(l,por,tipo){const g={};l.filter(t=>!tipo||t.t===tipo).forEach(t=>{const k=por==='mes'?t.date.slice(0,7):por==='dia'?t.date:t.cat;g[k]=(g[k]||0)+(tipo?t.v:(t.t==='in'?t.v:-t.v))});
+ const e=Object.entries(g);return por==='categoria'?e.sort((a,b)=>b[1]-a[1]):e.sort()}
+
+/* ---------- Gráficos interativos (iguais à versão anterior) ---------- */
+const TV={barras:'Barras',ranking:'Ranking',pizza:'Pizza',linha:'Saldo',comparativo:'Entradas × saídas',calor:'Calendário',kpi:'Indicadores'},PER={'7d':'7 dias','30d':'30 dias',mes:'Mês',ano:'Ano',tudo:'Tudo'};
+function perF(sp){const f=Object.assign({},sp.filtros||{}),p=sp.periodo,d=new Date(),iso=x=>x.toLocaleDateString('sv-SE');
+ if(p==='7d'||p==='30d'){const a=new Date();a.setDate(d.getDate()-(p==='7d'?6:29));f.de=iso(a);f.ate=iso(d)}else if(p==='mes'){f.de=iso(d).slice(0,8)+'01';f.ate=iso(d)}else if(p==='ano'){f.de=iso(d).slice(0,4)+'-01-01';f.ate=iso(d)}else if(p==='tudo'){delete f.de;delete f.ate}return f}
+function chart(sp){const NS='http://www.w3.org/2000/svg',c=el('div','card g'),re=()=>{c.replaceWith(chart(sp));save()};c.append(el('h3',null,sp.titulo||'Gráfico'));
+ const chips=(o,curk,fn)=>{const r=el('div','chips');Object.entries(o).forEach(([k,t])=>{const b=el('button','chip'+(k===curk?' on':''),t);b.setAttribute('aria-pressed',k===curk);b.onclick=()=>{fn(k);re()};r.append(b)});return r};
+ const cx=sp.dados==='caixas';c.append(chips(TV,sp.tipo,k=>sp.tipo=k));if(!cx)c.append(chips(PER,sp.periodo,k=>sp.periodo=k));
+ const f=perF(sp),l=filt(f),det=el('div','det mu','Toque no gráfico para ver detalhes.');det.setAttribute('aria-live','polite');
+ if(!l.length&&!cx){c.append(el('p','mu','Sem registros nesse período. Escolha outro acima.'));return c}
+ const tt=sp.dados==='receitas'?'in':'out',ins=l.filter(t=>t.t==='in'),outs=l.filter(t=>t.t==='out'),sum=a=>a.reduce((s,t)=>s+t.v,0);
+ if(sp.tipo==='kpi'){const k=el('div','kp'),top=grupos(l,'categoria','out')[0],dd=new Set(outs.map(t=>t.date)).size||1;let dl='';
+  if(f.de&&f.ate){const a=new Date(f.de),b=new Date(f.ate),n=(b-a)/864e5+1,pa=new Date(a-n*864e5).toLocaleDateString('sv-SE'),pb=new Date(a-864e5).toLocaleDateString('sv-SE'),pv=sum(filt(Object.assign({},f,{de:pa,ate:pb})).filter(t=>t.t==='out'));if(pv)dl=(sum(outs)>=pv?'+':'')+Math.round((sum(outs)/pv-1)*100)+'% vs período anterior'}
+  [['Receitas',R(sum(ins))],['Despesas',R(sum(outs)),dl],['Resultado',R(sum(ins)-sum(outs))],['Maior gasto',top?top[0]+' · '+R(top[1]):'—'],['Média por dia com gasto',R(sum(outs)/dd)],['Registros',l.length]].forEach(([a,b,x])=>{const d=el('div');d.append(el('span',null,a),el('b',null,b));if(x)d.append(el('span',null,x));k.append(d)});c.append(k);return c}
+ const kf=sp.tipo==='linha'||sp.tipo==='calor'||sp.agrupar==='dia'?t=>t.date:sp.agrupar==='mes'||sp.tipo==='comparativo'?(sp.periodo==='7d'||sp.periodo==='30d'?t=>t.date:t=>t.date.slice(0,7)):t=>t.cat;
+ const W=320;let H=180;const svg=document.createElementNS(NS,'svg'),mk=(n,a,x)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;svg.append(e);return e};
+ const sel=(e,k,head,sub)=>{svg.querySelectorAll('[data-k]').forEach(x=>x.style.opacity=x.dataset.k===k?1:.3);det.className='det';det.replaceChildren(el('b',null,head));if(sub)det.append(el('div','mu',sub));
+  if(!cx)l.filter(t=>kf(t)===k).slice(-4).reverse().forEach(t=>det.append(el('div','mu',t.date+' · '+t.cat+(t.note?' · '+t.note:'')+' · '+(t.t==='in'?'+':'−')+R(t.v))))};
+ const tap=(e,k,head,sub)=>{e.dataset.k=k;e.setAttribute('tabindex',0);e.onclick=()=>sel(e,k,head,sub);e.onkeydown=x=>{if(x.key==='Enter'||x.key===' '){x.preventDefault();sel(e,k,head,sub)}}};
+ let g=cx?S.pots.map(p=>[p.nome,p.v]).concat([['Livre',livre()]]):(()=>{const m={};l.filter(t=>t.t===tt).forEach(t=>{const k=kf(t);m[k]=(m[k]||0)+t.v});const e=Object.entries(m);return sp.agrupar==='dia'||sp.agrupar==='mes'?e.sort():e.sort((a,b)=>b[1]-a[1])})();
+ const tot=g.reduce((s,x)=>s+Math.abs(x[1]),0)||1,pc=v=>Math.round(Math.abs(v)/tot*100)+'%';
+ if(sp.tipo==='pizza'){let a=-Math.PI/2;const r=62,cX=W/2,cY=H/2;g.forEach(([k,v],i)=>{const fr=Math.abs(v)/tot,b=a+fr*Math.PI*2-1e-4,p=x=>[cX+r*Math.cos(x),cY+r*Math.sin(x)],[x1,y1]=p(a),[x2,y2]=p(b);
+   tap(mk('path',{d:`M${x1} ${y1}A${r} ${r} 0 ${fr>.5?1:0} 1 ${x2} ${y2}`,fill:'none',stroke:PAL[i%8],'stroke-width':30}),k,k+': '+R(v),pc(v)+' do total');a=b});
+  mk('text',{x:cX,y:cY-4,'text-anchor':'middle','font-size':11,opacity:.6},'Total');mk('text',{x:cX,y:cY+14,'text-anchor':'middle','font-size':15,'font-weight':700},R(cx?bal():tot))}
+ else if(sp.tipo==='ranking'){g=g.slice(0,8);H=g.length*30+6;const mx=Math.max(...g.map(x=>Math.abs(x[1])))||1;g.forEach(([k,v],i)=>{const y=4+i*30;mk('text',{x:0,y:y+15},k.slice(0,14));
+   tap(mk('rect',{x:100,y:y+2,width:Math.max(3,150*Math.abs(v)/mx),height:20,rx:7,fill:PAL[i%8]}),k,k+': '+R(v),pc(v)+' do total');mk('text',{x:104+150*Math.abs(v)/mx,y:y+16},R(v))})}
+ else if(sp.tipo==='calor'){const days=[...new Set(l.map(t=>t.date))].sort(),end=new Date(f.ate||hoje()),st=new Date(f.de||days[0]||hoje());if(end-st>41*864e5)st.setTime(end-41*864e5);
+  const m={};outs.forEach(t=>m[t.date]=(m[t.date]||0)+t.v);const mx=Math.max(1,...Object.values(m)),off=st.getUTCDay(),n=Math.round((end-st)/864e5)+1;H=Math.ceil((n+off)/7)*42+18;
+  'DSTQQSS'.split('').forEach((d,i)=>mk('text',{x:i*45+22,y:11,'text-anchor':'middle',opacity:.5},d));
+  for(let i=0;i<n;i++){const d=new Date(st.getTime()+i*864e5).toISOString().slice(0,10),v=m[d]||0,p=i+off;tap(mk('rect',{x:(p%7)*45+2,y:Math.floor(p/7)*42+16,width:41,height:38,rx:9,fill:v?'var(--out)':'currentColor','fill-opacity':v?.15+.85*v/mx:.06}),d,d.slice(8)+'/'+d.slice(5,7)+': '+R(v),v?'gasto do dia':'sem gastos');mk('text',{x:(p%7)*45+8,y:Math.floor(p/7)*42+30,opacity:.7,'pointer-events':'none'},+d.slice(8))}}
+ else{const pairs=sp.tipo==='comparativo';let rows;
+  if(sp.tipo==='linha'){const m={};l.forEach(t=>m[t.date]=(m[t.date]||0)+(t.t==='in'?t.v:-t.v));let s0=bal()-l.reduce((s,t)=>s+(t.t==='in'?t.v:-t.v),0);rows=Object.entries(m).sort().map(([k,v])=>[k,s0+=v])}
+  else if(pairs){const m={};l.forEach(t=>{const k=kf(t);m[k]=m[k]||[0,0];m[k][t.t==='in'?0:1]+=t.v});rows=Object.entries(m).sort()}else rows=g;
+  const vals=rows.flatMap(x=>pairs?x[1]:[x[1]]),mx=Math.max(0,...vals),mn=Math.min(0,...vals),rg=(mx-mn)||1,y=v=>8+(H-36)*(mx-v)/rg,n=rows.length,bw=(W-20)/(n||1);
+  mk('line',{x1:10,x2:W-10,y1:y(0),y2:y(0),stroke:'currentColor','stroke-opacity':.2});
+  if(sp.tipo==='linha'){const pt=rows.map(([k,v],i)=>[10+bw*(i+.5),y(v)]);if(pt.length){mk('path',{d:`M${pt[0][0]} ${y(0)}L${pt.map(p=>p.join(' ')).join('L')}L${pt[n-1][0]} ${y(0)}Z`,fill:PAL[0],'fill-opacity':.15});mk('polyline',{points:pt.map(p=>p.join(',')).join(' '),fill:'none',stroke:PAL[0],'stroke-width':2.5,'stroke-linejoin':'round'})}
+   rows.forEach(([k,v],i)=>tap(mk('circle',{cx:pt[i][0],cy:pt[i][1],r:n>20?3:5,fill:PAL[0]}),k,k.slice(8)+'/'+k.slice(5,7)+': saldo '+R(v)))}
+  else rows.forEach(([k,v],i)=>{const x0=10+bw*i;if(pairs){[0,1].forEach(j=>mk('rect',{x:x0+bw*(.1+j*.4),y:y(v[j]),width:bw*.38,height:Math.max(1,y(0)-y(v[j])),rx:4,fill:j?'var(--out)':'var(--in)','pointer-events':'none'}));tap(mk('rect',{x:x0,y:0,width:bw,height:H-20,fill:'transparent'}),k,k+': resultado '+R(v[0]-v[1]),'Entradas '+R(v[0])+' · Saídas '+R(v[1]))}
+   else tap(mk('rect',{x:x0+bw*.15,y:Math.min(y(v),y(0)),width:bw*.7,height:Math.max(1,Math.abs(y(v)-y(0))),rx:6,fill:PAL[i%8]}),k,k+': '+R(v),pc(v)+' do total');
+   if(n<=8)mk('text',{x:x0+bw/2,y:H-6,'text-anchor':'middle',opacity:.6},(k.length>7&&/\d/.test(k)?k.slice(5):k).slice(0,8))})}
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width','100%');svg.setAttribute('role','img');svg.setAttribute('aria-label',(sp.titulo||'gráfico')+'. Toque nos elementos para detalhes.');c.append(svg,det);return c}
+
+/* ---------- Execução de operações financeiras (com confirmação e desfazer) ---------- */
+function desc(o){if(o.op==='ajustar'){const p=S.pots.find(x=>x.nome.toLowerCase()===String(o.caixa).toLowerCase()),df=+o.v-(p?p.v:0);return'Atualizar “'+o.caixa+'” para '+R(+o.v)+' ('+(df>=0?'rendimento +':'perda ')+R(Math.abs(df))+')'}
+ if(o.op==='separar')return(+o.v>=0?'Separar '+R(+o.v)+' para “':'Devolver '+R(-o.v)+' ao livre, de “')+o.caixa+'”';
+ if(o.op==='transferir')return'Mover '+R(+o.v)+' de “'+o.de+'” para “'+o.para+'”';
+ if(o.op==='apagar_caixa')return'Apagar “'+o.caixa+'” e devolver o valor ao livre';
+  if(o.op==='meta')return+o.alvo>0?'Meta “'+o.caixa+'”: '+R(+o.alvo)+(o.ate?' até '+o.ate.slice(8)+'/'+o.ate.slice(5,7)+'/'+o.ate.slice(0,4)+(o.meses?' ('+R(o.alvo/o.meses)+' por mês)':''):''):'Remover a meta de “'+o.caixa+'”';
+ if(o.op==='add')return(o.t==='in'?'Receita ':'Despesa ')+R(+o.v)+' em '+o.cat+(o.note?' ('+o.note+')':'')+(o.caixa?(o.t==='in'?' indo para “':' saindo de “')+o.caixa+'”':'')+' — '+(o.date||hoje());
+ const t=S.txs.find(x=>x.id==o.id);if(o.op==='delete')return'Excluir #'+o.id+(t?' ('+t.cat+' '+R(t.v)+')':'');
+ return'Editar #'+o.id+': '+['v','cat','note','date','t'].filter(k=>o[k]!=null).map(k=>k+' → '+o[k]).join(', ')}
+function exec(o){const pot=n=>{n=capNome(String(n||'').trim().replace(/^(o|a|os|as|um|uma)\s+/i,''));let p=S.pots.find(x=>x.nome.toLowerCase()===n.toLowerCase());if(!p){p={nome:n,v:0};S.pots.push(p)}return p},mv=(n,d,nt)=>{const p=pot(n);p.v=Math.round((p.v+d)*100)/100;(p.mov=p.mov||[]).push({d:hoje(),v:Math.round(d*100)/100,nota:nt||''});if(p.mov.length>30)p.mov.shift()};
+ if(o.op==='separar'){mv(o.caixa,+o.v,+o.v>=0?'Separado do livre':'Devolvido ao livre');return{op:'separar',caixa:o.caixa,v:-o.v}}
+ if(o.op==='transferir'){mv(o.de,-o.v,'Para '+o.para);mv(o.para,+o.v,'De '+o.de);return{op:'transferir',de:o.para,para:o.de,v:+o.v}}
+ if(o.op==='apagar_caixa'){const p=S.pots.find(x=>x.nome.toLowerCase()===String(o.caixa).toLowerCase());if(!p)return null;S.pots=S.pots.filter(x=>x!==p);return{op:'restore_pot',pot:JSON.parse(JSON.stringify(p))}}
+ if(o.op==='restore_pot'){S.pots.push(o.pot);return{op:'apagar_caixa',caixa:o.pot.nome}}
+ if(o.op==='ajustar'){const p=pot(o.caixa),df=Math.round((+o.v-p.v)*100)/100;if(!df)return null;return exec({op:'add',t:df>0?'in':'out',v:Math.abs(df),cat:'Rendimento',note:'ajuste de '+p.nome,caixa:p.nome})}
+ if(o.op==='meta'){const p=pot(o.caixa),prev={op:'meta',caixa:p.nome,alvo:p.alvo||0,ate:p.ate||'',meses:0};if(+o.alvo>0){p.alvo=+o.alvo;p.ate=o.ate||'';p.tipo='Meta'}else{delete p.alvo;delete p.ate;if(p.tipo==='Meta')delete p.tipo}return prev}
+  if(o.op==='mem_del'){S.mem=S.mem.filter(m=>m.id!=o.id);return null}
+ if(o.op==='add'||o.op==='restore'){const t=o.tx||{id:nid(S.txs),t:o.t,v:+o.v,cat:o.cat,note:o.note||'',date:o.date||hoje(),caixa:o.caixa||''};S.txs.push(t);S.txs.sort((a,b)=>a.id-b.id);if(t.caixa)mv(t.caixa,t.t==='in'?t.v:-t.v,t.cat);return{op:'delete',id:t.id}}
+ const i=S.txs.findIndex(x=>x.id==o.id);if(i<0)return null;const t=S.txs[i];
+ if(o.op==='delete'){S.txs.splice(i,1);if(t.caixa)mv(t.caixa,t.t==='in'?-t.v:t.v,'Registro #'+t.id+' removido');return{op:'restore',tx:Object.assign({},t)}}
+ const inv={op:'edit',id:t.id};['v','cat','note','date','t'].forEach(k=>{if(o[k]!=null){inv[k]=t[k];t[k]=k==='v'?+o[k]:o[k]}});return inv}
+function apply(ok){const ops=pend,src=ops.src;pend=null;let msg='Cancelado. Nada foi alterado.';
+ if(ok){ops.forEach(o=>{const v=exec(o);if(v&&src)(src.undo=src.undo||[]).push(v)});msg='Feito. Saldo: '+R(bal())+(S.pots.length?' (livre '+R(livre())+')':'')+'.'}
+ S.chat.push({role:'assistant',content:msg});save();render()}
+function propor(ops,txt){pend=ops;pend.src=cur;S.chat.push({role:'assistant',content:txt||'Confere aí 👇'});save();render()}
+function undesc(x){const t=S.txs.find(y=>y.id==x.id);if(x.op==='delete')return t?(t.t==='in'?'Receita ':'Despesa ')+R(t.v)+' em '+t.cat+' (#'+t.id+') sai do histórico':'Registro #'+x.id;
+ if(x.op==='restore')return'O registro #'+x.tx.id+' ('+x.tx.cat+' '+R(x.tx.v)+') volta';if(x.op==='edit')return'A edição do registro #'+x.id+' é desfeita';
+ if(x.op==='mem_del'){const m=S.mem.find(y=>y.id==x.id);return'Lembrança apagada: '+(m?m.txt:'#'+x.id)}if(x.op==='transferir')return'Transferência de '+R(x.v)+' para “'+x.de+'” desfeita';
+ if(x.op==='meta')return'A meta de “'+x.caixa+'” volta ao que era';if(x.op==='apagar_caixa')return'A caixa “'+x.caixa+'” é removida';if(x.op==='restore_pot')return'A caixa “'+x.pot.nome+'” volta com '+R(x.pot.v);return'Movimento de '+R(Math.abs(x.v))+' em “'+x.caixa+'” desfeito'}
+function delMsg(m){const i=S.chat.indexOf(m);if(i<0)return;let j=i+1;while(j<S.chat.length&&S.chat[j].role!=='user')j++;S.chat.splice(i,j-i);(m.undo||[]).slice().reverse().forEach(exec);if(pend&&pend.src===m)pend=null;save();render()}
+function sheet(m){if($('#sh'))return;const o=el('div');o.id='sh';o.onclick=e=>{if(e.target===o)o.remove()};const c=el('div','card g');c.append(el('h3',null,'Apagar esta mensagem?'),el('p','mu','“'+m.content.slice(0,90)+(m.content.length>90?'…':'')+'”'));
+ const u=m.undo||[];if(u.length){c.append(el('p',null,'Isto também será desfeito:'));u.forEach(x=>c.append(el('div','row',undesc(x))))}else c.append(el('p','mu','A resposta do Nexo a ela também sai da conversa.'));
+ const r=el('div');r.style.cssText='display:flex;gap:8px;margin-top:10px';const y=el('button','btn p','Apagar'),n=el('button','btn','Cancelar');y.style.background='var(--out)';y.onclick=()=>{o.remove();delMsg(m)};n.onclick=()=>o.remove();r.append(y,n);c.append(r);o.append(c);document.body.append(o);n.focus()}
+function hold(e,m){let t;const stop=()=>{clearTimeout(t);e.classList.remove('hold')};e.tabIndex=0;e.setAttribute('aria-label','Sua mensagem. Pressione e segure, ou tecle Delete, para apagar.');
+ e.addEventListener('pointerdown',()=>{e.classList.add('hold');t=setTimeout(()=>{stop();navigator.vibrate&&navigator.vibrate(15);sheet(m)},500)});['pointerup','pointerleave','pointercancel','pointermove'].forEach(k=>e.addEventListener(k,k==='pointermove'?x=>{if(Math.abs(x.movementY)>4)stop()}:stop));
+ e.addEventListener('contextmenu',x=>{x.preventDefault();stop();sheet(m)});e.addEventListener('keydown',x=>{if(x.key==='Delete'||x.key==='Backspace')sheet(m)})}
+function memRow(m){const r=el('div','row'),l=el('span');l.append(el('div',null,m.txt),el('div','mu',TIPOS[m.tipo]+' · desde '+m.d));
+ const b=el('button','btn','Esquecer');b.onclick=()=>{S.mem=S.mem.filter(x=>x!==m);save();render()};r.append(l,b);return r}
+
+/* ---------- Dicionários para entender linguagem natural sem IA ---------- */
+const R=n=>(n<0?'−':'')+'R$ '+Math.abs(n).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const SYN={'Alimentação':['comida','alimentacao','lanche','restaurante','mercado','ifood','padaria','almoco','janta','jantar','marmita','feira','supermercado','pizza','hamburguer'],
+ 'Transporte':['uber','99','gasolina','combustivel','onibus','metro','passagem','carro','moto','estacionamento'],
+ 'Educação':['escola','faculdade','curso','mensalidade escolar','material escolar','livro didatico'],
+ 'Moradia':['aluguel','luz','agua','energia','internet','condominio','gas de cozinha'],
+ 'Saúde':['farmacia','remedio','consulta','medico','dentista','plano de saude','exame'],
+ 'Lazer':['cinema','show','viagem','jogo','streaming','netflix','bar','balada','passeio'],
+ 'Produtos e serviços pessoais':['roupa','sapato','salao','barbearia','academia','celular novo','perfume'],
+ 'Investimentos':['tesouro','cdb','acoes','fundo imobiliario','poupanca']};
+const INC_WORDS=['salario','freela','freelance','bonus','venda','vendi','pix recebido','mesada','reembolso','13 salario'];
+function catFromWord(w){w=norm(w);for(const[cat,ls]of Object.entries(SYN))if(ls.some(s=>w.includes(s)||s.includes(w)))return cat;return null}
+function abrevFor(tokRaw){const m=S.mem.find(x=>x.tipo==='abrev'&&x.txt.split('=')[0].trim()===tokRaw);if(!m)return null;const val=m.txt.split('=').slice(1).join('=').trim();return val}
+function parseValor(s){s=s.replace(/(\d)\.(\d{3})(?!\d)/g,'$1$2');const m=s.match(/(\d+(?:[.,]\d{1,2})?)\s*(mil)?/);if(!m)return null;let v=parseFloat(m[1].replace(',','.'));if(m[2])v*=1000;return Math.round(v*100)/100}
+function capNome(s){s=s.trim().replace(/\s+/g,' ');return s.charAt(0).toUpperCase()+s.slice(1)}
+
+/* ---------- Calculadora segura ---------- */
+function calc(expr){expr=expr.replace(/,/g,'.');
+ const pctDe=expr.match(/(\d+(?:\.\d+)?)\s*%\s*(?:de|do|da)\s*(\d+(?:\.\d+)?)/);
+ if(pctDe)return (+pctDe[1]/100)*(+pctDe[2]);
+ expr=expr.replace(/(\d+(?:\.\d+)?)\s*%/g,'($1/100)');
+ if(!/^[\d\s()+\-*/.]+$/.test(expr))return null;
+ try{const f=new Function('return('+expr+')');const v=f();return typeof v==='number'&&isFinite(v)?v:null}catch(e){return null}}
+
+/* ---------- Base de conhecimento local (fuzzy match, sem IA) ---------- */
+const STOP=new Set(['o','a','os','as','de','da','do','das','dos','que','e','um','uma','para','com','em','no','na','por','qual','quais','como','quero','saber','voce','pode','me','diz','fala','sobre','e','se','eh']);
+function toks(s){return norm(s).replace(/[?!.,;:]/g,'').split(/\s+/).filter(w=>w.length>1&&!STOP.has(w))}
+function kbMatch(q,min){const qt=toks(q);if(!qt.length)return null;let best=null,bestScore=0;
+  const base=KB.concat((S.kb||[]).map(x=>[x.q,x.a]));
+  base.forEach(([kq,ka])=>kq.split('|').forEach(v=>{const kt=toks(v);if(!kt.length)return;let hit=0;qt.forEach(w=>{if(kt.includes(w))hit++;else if(kt.some(k=>k.length>3&&(k.includes(w)||w.includes(k))))hit+=.6});
+   const score=hit/Math.max(kt.length,qt.length);if(score>bestScore){bestScore=score;best=ka}}));
+  return bestScore>=(min||0.45)?best:null}
+
+/* ---------- Diagnóstico (opinião baseada em histórico, sem IA) ---------- */
+function diagnostico(){const m0=hoje().slice(0,7),ms={};S.txs.forEach(t=>{const m=t.date.slice(0,7);ms[m]=ms[m]||{in:0,out:0,cat:{}};ms[m][t.t]+=t.v;if(t.t==='out')ms[m].cat[t.cat]=(ms[m].cat[t.cat]||0)+t.v});
+ const ks=Object.keys(ms).filter(k=>k<m0),at=ms[m0]||{in:0,out:0,cat:{}};let med=0;ks.forEach(k=>med+=ms[k].out);med=ks.length?med/ks.length:0;
+ const dia=+hoje().slice(8),dm=new Date(+m0.slice(0,4),+m0.slice(5),0).getDate(),proj=dia?at.out/dia*dm:0;
+ const top=Object.entries(at.cat).sort((a,b)=>b[1]-a[1])[0];
+ let txt='Este mês você já gastou '+R(at.out)+'.';
+ if(med>0){const dif=Math.round((proj/med-1)*100);txt+=' Na projeção para o fim do mês, dá '+R(Math.round(proj*100)/100)+', '+(dif>=0?dif+'% a mais':Math.abs(dif)+'% a menos')+' que sua média dos meses anteriores ('+R(Math.round(med*100)/100)+').'}
+ else txt+=' Ainda não tenho meses anteriores para comparar.';
+ if(top)txt+=' Maior gasto: '+top[0]+' ('+R(top[1])+').';
+ if(livre()<0)txt+=' Atenção: seu saldo livre está negativo ('+R(livre())+').';
+ return txt}
+
+/* ---------- Divisão de valores ---------- */
+function dividir(valor,partesTxt){const parts=partesTxt.split(/,| e /i).map(s=>s.trim()).filter(Boolean);let restoNomes=[],fixos=[],usado=0;
+ parts.forEach(p=>{const pm=p.match(/(\d+(?:[.,]\d+)?)\s*%\s*(?:para|em)?\s*(.+)/i);const vm=p.match(/(\d+(?:[.,]\d+)?)\s*(?:reais|r\$)?\s*(?:para|em)\s*(.+)/i);
+  if(pm){const v=Math.round(valor*(parseFloat(pm[1].replace(',','.'))/100)*100)/100;fixos.push([capNome(pm[2]),v]);usado+=v}
+  else if(vm){const v=parseFloat(vm[1].replace(',','.'));fixos.push([capNome(vm[2]),v]);usado+=v}
+  else restoNomes.push(capNome(p.replace(/^(resto|restante)\s*/i,'')))});
+ let sobra=Math.round((valor-usado)*100)/100;if(restoNomes.length){const cada=Math.round(sobra/restoNomes.length*100)/100;restoNomes.forEach((n,i)=>fixos.push([n,i===restoNomes.length-1?Math.round((sobra-cada*(restoNomes.length-1))*100)/100:cada]));sobra=0}
+ return{partes:fixos,sobra}}
+
+/* ---------- Consultas, resumo e metas ---------- */
+function perDe(n){const d=new Date(),iso=x=>x.toLocaleDateString('sv-SE'),a=new Date(d);
+  if(/\bhoje\b/.test(n))return['hoje',iso(d),iso(d)];
+  if(/\bontem\b/.test(n)){a.setDate(d.getDate()-1);return['ontem',iso(a),iso(a)]}
+  if(/semana/.test(n)){a.setDate(d.getDate()-6);return['nos últimos 7 dias',iso(a),iso(d)]}
+  if(/mes passado/.test(n))return['no mês passado',iso(new Date(d.getFullYear(),d.getMonth()-1,1)),iso(new Date(d.getFullYear(),d.getMonth(),0))];
+  if(/\bano\b/.test(n))return['neste ano',iso(d).slice(0,4)+'-01-01',iso(d)];
+  if(/no total|sempre|\btudo\b/.test(n))return['no total','',''];
+  if(/\bmes\b/.test(n))return['este mês',iso(d).slice(0,8)+'01',iso(d)];
+  return null}
+function catEm(n){const cs=[...new Set(S.txs.map(t=>t.cat).concat(Object.keys(SYN)))].filter(c=>c&&n.includes(norm(c)));if(cs.length)return cs[0];
+  for(const w of n.split(/\s+/))if(w.length>3){const c=catFromWord(w);if(c)return c}return null}
+function consulta(n,b){b=b||{};const p=perDe(n),tipo=/receb|ganh|receita|entrada/.test(n)?'in':/gast|despesa|saida|paguei/.test(n)?'out':(b.tipo||'out');
+  const sp={tipo,cat:/geral|no total|todas/.test(n)?null:(catEm(n)||(b.tipo===tipo?b.cat:null)||null),per:p||b.per||perDe('mes')};S.ctx=sp;
+  const l=filt({de:sp.per[1],ate:sp.per[2],categoria:sp.cat,tipo}),s=l.reduce((a,t)=>a+t.v,0),nome=(tipo==='in'?'Receitas':'Gastos')+(sp.cat?' em '+sp.cat:'')+' '+sp.per[0];
+  if(!l.length)return nome+': nenhum registro.';
+  let r=nome+': '+R(s)+' em '+l.length+' registro'+(l.length>1?'s':'')+' (média '+R(s/l.length)+').';
+  if(!sp.cat){const top=grupos(l,'categoria',tipo)[0];if(top)r+=' Maior categoria: '+top[0]+' ('+R(top[1])+').'}
+  const mx=l.reduce((m,x)=>x.v>m.v?x:m);return r+' Maior valor: '+R(mx.v)+(mx.note?' ('+mx.note+')':'')+' em '+mx.date.slice(8)+'/'+mx.date.slice(5,7)+'.'}
+function resumo(n){const p=perDe(n)||perDe('mes'),l=filt({de:p[1],ate:p[2]});if(!l.length)return'Sem registros '+p[0]+'.';
+  const sm=x=>l.filter(t=>t.t===x).reduce((a,t)=>a+t.v,0),top=grupos(l,'categoria','out').slice(0,3).map(([k,v])=>k+' '+R(v)).join(', ');
+  return'Resumo '+p[0]+': receitas '+R(sm('in'))+', despesas '+R(sm('out'))+', resultado '+R(sm('in')-sm('out'))+'.'+(top?' Maiores gastos: '+top+'.':'')}
+function metaInfo(p){const f=Math.round(p.v/p.alvo*100),falta=Math.max(0,p.alvo-p.v);let t=p.nome+': '+R(p.v)+' de '+R(p.alvo)+' ('+Math.min(100,f)+'%).';
+  if(falta<=0)return t+' Meta atingida! 🎉';t+=' Faltam '+R(falta)+'.';
+  if(p.ate){const m=Math.max(1,Math.ceil((new Date(p.ate)-new Date(hoje()))/2592e6));t+=' Para chegar até '+p.ate.slice(8)+'/'+p.ate.slice(5,7)+'/'+p.ate.slice(0,4)+', guarde cerca de '+R(Math.ceil(falta/m*100)/100)+' por mês.'}return t}
+
+/* ---------- Motor principal: interpreta a mensagem e decide o que fazer ---------- */
+function motor(raw){const q=raw.trim(),n=norm(q),tokens=raw.split(/\s+/);
+
+ // 1. Saudações e ajuda
+ if(/^(oi|ola|e ai|bom dia|boa tarde|boa noite|opa|fala)\b/.test(n))return{t:'Oi! Pode me contar um gasto, pedir seu saldo, um gráfico, ou só conversar.'};
+ if(/obrigad|valeu|vlw/.test(n))return{t:'Disponha!'};
+ if(/^(tchau|ate mais|falou)\b/.test(n))return{t:'Até mais!'};
+ if(/o que voce faz|pra que voce serve|como voce funciona|^ajuda\b/.test(n))return{t:'Registro gastos e receitas, mostro saldo e gráficos, separo dinheiro em caixas (reserva, investimentos…) acompanho metas de compra, somo gastos por categoria e período e respondo dúvidas de finanças. Tudo sem internet.'};
+
+ // 2. Hora e data
+ if(/que (horas|hora) (e|sao)|horas agora/.test(n))return{t:'Agora são '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.'};
+ if(/que dia e hoje|data de hoje|hoje e dia/.test(n))return{t:'Hoje é '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+'.'};
+
+ // 3. Cancelar proposta pendente
+ if(pend&&/cancela|desfaz|deixa pra la|esquece isso/.test(n)){apply(false);return{done:true}}
+
+ // 4. Memória: ensinar/esquecer abreviação ou fato
+ let m;
+ if(m=q.match(/^(?:a partir de agora[, ]*)?(?:defin[ae]?|lembr[ae])\s+(?:que\s+)?["']?([A-Za-zÀ-ÿ]{1,4})["']?\s*(?:=|significa|quer dizer|eh)\s*(.+)/i)){
+  S.mem.push({id:nid(S.mem),tipo:'abrev',txt:m[1].trim()+' = '+m[2].trim(),d:hoje()});save();return{t:'Anotado: "'+m[1].trim()+'" = '+m[2].trim()+'.'}}
+ if(m=q.match(/^lembr[ae]\s+que\s+(.+)/i)){S.mem.push({id:nid(S.mem),tipo:'fato',txt:capNome(m[1]),d:hoje()});save();return{t:'Vou lembrar disso.'}}
+ if(m=q.match(/^esque[cç]a?\s+(?:que\s+)?(.+)/i)){const alvo=norm(m[1]);const antes=S.mem.length;S.mem=S.mem.filter(x=>!norm(x.txt).includes(alvo));save();return{t:S.mem.length<antes?'Esqueci isso.':'Não achei essa lembrança.'}}
+ if(m=q.match(/^aprenda[:\s]+(.+?)\s*(?:->|=>|resposta[:\s]+)\s*(.+)/i)){S.kb=S.kb||[];S.kb.push({q:m[1].trim(),a:m[2].trim()});save();return{t:'Aprendido. Agora sei responder isso.'}}
+
+ // 5. Calculadora
+ if(/^(quanto e|calcula|qual( o resultado)? de)\s+/.test(n)||/^[\d\s()+\-*/.,%]+$/.test(q.trim())){
+  const expr=q.replace(/^(quanto e|calcula|qual( o resultado)? de)\s+/i,'');const r=calc(expr);if(r!=null)return{t:'= '+ (Number.isInteger(r)?r:r.toFixed(2).replace('.',','))}}
+
+ // 5a. Consultas, metas e continuidade da conversa
+  const how=/^(como|onde|posso|da pra|o que)\s+(ver|consultar|fazer|saber|usar|funciona|criar|acompanhar|registrar|organizar|dividir|separar|mover|apagar|ensinar)/.test(n);
+  if(!how){
+   if(S.ctx&&S.ctx.per&&/^e\s+(?!ai\b|ae\b)/.test(n)&&!/\d/.test(n))return{t:consulta(n,S.ctx)};
+   if((m=q.match(/(\d[\d.,]*(?:\s*mil)?).*?(?:em\s+)?(\d+)\s*(m[eê]s(?:es)?|anos?)/i))&&/quanto (preciso |devo |tenho que )?(guardar|juntar|poupar|economizar)/.test(n)){const v=parseValor(m[1]),k=/^ano/i.test(m[3])?+m[2]*12:+m[2];
+    return{t:'Para juntar '+R(v)+' em '+k+(k>1?' meses':' mês')+', guarde '+R(Math.ceil(v/k*100)/100)+' por mês (sem contar rendimento).'}}
+   if(!/quanto/.test(n)&&(m=q.match(/(?:juntar|guardar|economizar|poupar)\s+(?:r\$\s*)?(\d[\d.,]*(?:\s*mil)?)(?:\s*reais)?\s+(?:para|pra)\s+(?:comprar\s+|fazer\s+|pagar\s+)?(?:(?:um|uma|o|a|os|as)\s+)?(.+?)(?:\s+em\s+(\d+)\s*(m[eê]s(?:es)?|anos?)|\s*$)/i))){
+    const v=parseValor(m[1]),k=m[3]?(/^ano/i.test(m[4])?+m[3]*12:+m[3]):0,d=new Date();d.setMonth(d.getMonth()+k);
+    propor([{op:'meta',caixa:capNome(m[2].replace(/[.!]+$/,'')),alvo:v,ate:k?d.toLocaleDateString('sv-SE'):'',meses:k}],'Criar esta meta?');return{done:true}}
+   if(/minhas? metas?|como (esta|estao|anda|andam) (a |as |minha |minhas )?metas?|quanto falta|progresso d[ao]s? metas?/.test(n)){const ms=S.pots.filter(x=>x.alvo),um=ms.find(x=>n.includes(norm(x.nome)));
+    return{t:um?metaInfo(um):ms.length?ms.map(metaInfo).join('\n'):'Você ainda não tem metas. Diga, por exemplo: "quero juntar 3000 para um notebook em 6 meses".'}}
+   if(/quanto (eu )?(gastei|gasto|recebi|ganhei|paguei)|(total|soma) (de |dos |das )?(gastos|despesas|receitas|entradas)|maior gasto|gasto medio|quanto foi (gasto|recebido)/.test(n))return{t:consulta(n)};
+   if(/resumo|balanco/.test(n))return{t:resumo(n)};
+   if(/minhas categorias|gastos por categoria/.test(n)){const g=grupos(filt({}),'categoria','out');return{t:g.length?'Gastos por categoria (total): '+g.map(([k,v])=>k+' '+R(v)).join(', ')+'.':'Ainda não há gastos registrados.'}}}
+
+  // 5b. Perguntas do catálogo financeiro (antes de gráficos e registros, para não virarem lançamento)
+  if(/^quanto (rende|renderia|rendem)/.test(n)){const k=kbMatch(q,0.5);return{t:k||'As taxas mudam, então não simulo o rendimento de produtos específicos. Pergunte "como calcular juros compostos" para ver a fórmula e fazer a estimativa.'}}
+  if(/\?\s*$|^(o que|oque|como|qual|quais|quando|onde|por que|porque|pq|quanto rende|vale a pena|devo|posso|compensa|diferenca|me explica|explica)\b/.test(n)){const k=kbMatch(q,0.5);if(k)return{t:k}}
+
+  // 6. Gráficos / indicadores
+ if(/grafic|mostra|visualiz|compara|evolu[cç][aã]o|panorama|ranking|pizza|calendari|indicador/.test(n)&&!/^(quanto|qnt)/.test(n)){
+  let tipo='barras';if(/pizza|proporcao/.test(n))tipo='pizza';else if(/ranking|maiores/.test(n))tipo='ranking';else if(/evolu|saldo ao longo|linha/.test(n))tipo='linha';else if(/compara.*(entrada|saida)|entrada.*saida/.test(n))tipo='comparativo';else if(/calendari/.test(n))tipo='calor';else if(/indicador|resumo|kpi/.test(n))tipo='kpi';
+  let periodo='mes';if(/7 dias|semana/.test(n))periodo='7d';else if(/30 dias/.test(n))periodo='30d';else if(/ano/.test(n))periodo='ano';else if(/sempre|tudo|total/.test(n))periodo='tudo';
+  let dados='despesas';if(/receita|entrada/.test(n)&&!/comparativ/.test(n))dados='receitas';if(/caixa|separad/.test(n))dados='caixas';
+  const sp={tipo,periodo,dados,titulo:TV[tipo]+(dados==='caixas'?' · saldos separados':'')};
+  S.chat.push({role:'assistant',chart:sp,content:'[gráfico]'});return{done:true}}
+
+ // 7. Saldo
+ if(/qnt tenho|quanto tenho|meu saldo|quanto (esta |ta )?livre|quanto sobrou|saldo atual/.test(n)){
+  let t='Seu saldo é '+R(bal())+'.';if(S.pots.length)t+=' Livre: '+R(livre())+'. Separado: '+R(sep())+'.';return{t}}
+
+ // 8. Opinião / diagnóstico
+ if(/gastando muito|vale a pena|o que acha|sua opiniao|devo gastar|estou gastando|como estao meus gastos|analise meus gastos/.test(n))return{t:diagnostico()};
+
+ // 9. Dividir / repartir
+ if(m=q.match(/divid[ea]|repart[ei]|separ[ae].*em\b/i)){
+  const vm=q.match(/(\d+(?:[.,]\d+)?)\s*(mil)?/);const valor=vm?parseValor(vm[0]):livre();
+  const restante=q.slice(q.search(/em\s|entre\s/i)).replace(/^(em|entre)\s/i,'');
+  if(restante&&restante.length>2){const{partes,sobra}=dividir(valor,restante);
+   const ops=partes.filter(([,v])=>v>0.004).map(([nome,v])=>({op:'separar',caixa:nome,v}));
+   if(ops.length){propor(ops,'Dividindo '+R(valor)+':');return{done:true}}}
+  return{t:'Me diga assim: "divide 1000 em 50% reserva, 30% contas e resto lazer".'}}
+
+ // 10. Saldos separados: transferir entre caixas
+ if(m=q.match(/transfer[ei]\w*\s+(\d+(?:[.,]\d+)?\s*(?:mil)?)\s*(?:de\s+)?(.+?)\s+para\s+(.+)/i)){
+  const v=parseValor(m[1]);propor([{op:'transferir',de:capNome(m[2]),para:capNome(m[3]),v}]);return{done:true}}
+
+ // 11. Saldos separados: ajustar valor total (rendimento/perda)
+ if(m=q.match(/(.+?)\s+agora vale\s+(\d+(?:[.,]\d+)?\s*(?:mil)?)/i)||(m=q.match(/atualiz\w*\s+(.+?)\s+para\s+(\d+(?:[.,]\d+)?\s*(?:mil)?)/i))){
+  const v=parseValor(m[2]);propor([{op:'ajustar',caixa:capNome(m[1]),v}]);return{done:true}}
+
+ // 12. Saldos separados: apagar caixa
+ if(m=q.match(/(?:apaga|remove|fecha)\s+a?\s*caixa\s+(.+)/i)||(m=q.match(/(?:apaga|remove|fecha)\s+(?:a\s+)?(.+?)\s+e devolve/i))){
+  propor([{op:'apagar_caixa',caixa:capNome(m[1])}]);return{done:true}}
+
+ // 13. Saldos separados: separar do livre / retirar de uma caixa / informar saldo já guardado
+ if(m=q.match(/^(?:separ[ae]|guard[ae]|poe|põe|coloc[ae])\s+(\d+(?:[.,]\d+)?\s*(?:mil)?)\s*(?:reais|r\$)?\s*(?:para|na|no|em)\s+(.+)/i)){
+  propor([{op:'separar',caixa:capNome(m[2]),v:parseValor(m[1])}]);return{done:true}}
+ if(m=q.match(/^(?:tir[ae]|retir[ae]|devolv[ae])\s+(\d+(?:[.,]\d+)?\s*(?:mil)?)\s*(?:reais|r\$)?\s*d[aeo]s?\s+(.+)/i)){
+  propor([{op:'separar',caixa:capNome(m[2]),v:-parseValor(m[1])}]);return{done:true}}
+ if(m=q.match(/^tenho\s+(\d+(?:[.,]\d+)?\s*(?:mil)?)\s*(?:reais)?\s*(?:investidos?|guardados?|aplicados?|separados?)\s*(?:n[ao]s?|em)\s+(.+)/i)){
+  propor([{op:'add',t:'in',v:parseValor(m[1]),cat:'Transferência',note:'saldo já existente',caixa:capNome(m[2])}],'Vou registrar esse saldo guardado.');return{done:true}}
+
+ // 14. Editar o último registro ("na verdade foram 12")
+ if(m=q.match(/na verdade (?:foram?|era)\s+(\d+(?:[.,]\d+)?)/i)||(m=q.match(/^corrig[ae]\s+para\s+(\d+(?:[.,]\d+)?)/i))){
+  const last=S.txs[S.txs.length-1];if(last){propor([{op:'edit',id:last.id,v:parseValor(m[1])}]);return{done:true}}}
+
+ // 15. Apagar o último registro
+ if(/^(apaga|cancela|desfaz)\s+(isso|o ultimo|aquilo|o registro)/.test(n)){const last=S.txs[S.txs.length-1];if(last){propor([{op:'delete',id:last.id}]);return{done:true}}return{t:'Não achei nada recente para apagar.'}}
+
+ // 16. Registro de receita ou despesa (regra principal)
+ {let t=null,v=null,cat=null,note=null,caixa=null;
+  if(INC_WORDS.some(w=>n.includes(w))||/\breceb[ie]|ganh[ei]|entrou|caiu na conta/.test(n))t='in';
+  if(/gast[ei]i?|pagu[ei]i?|compr[ei]i?|sa[ií]u/.test(n))t='out';
+  tokens.forEach(tok=>{const clean=tok.replace(/[.,!?]/g,'');if(clean.length<=3){const val=abrevFor(clean);if(val){if(/ganh|receb/.test(val))t=t||'in';else if(!cat)cat=capNome(val.split('(')[0].split('/')[0])}}});
+  const vm=q.match(/(\d+(?:[.,]\d{1,2})?)\s*(mil)?/);if(vm)v=parseValor(vm[0]);
+  const catm=q.match(/\b(?:n[ao]|em|de)\s+([a-zà-ú ]{3,25})/i);if(!cat&&catm)cat=catFromWord(catm[1])||capNome(catm[1]);
+  if(!cat){for(const w of raw.split(/\s+/))if(catFromWord(w)){cat=catFromWord(w);break}}
+  if(v!=null&&(t||cat)){t=t||'out';cat=cat||'Outros';
+   const cm=q.match(/d[aeo]\s+(reserva|caixa\s+\w+|\w+)$/i);if(cm&&S.pots.some(p=>p.nome.toLowerCase()===norm(cm[1])))caixa=capNome(cm[1]);
+   propor([{op:'add',t,v,cat,note,caixa}]);return{done:true}}}
+
+ // 17. Base de conhecimento local
+ const ans=kbMatch(q);if(ans)return{t:ans};
+
+ return{t:'Não achei isso no meu catálogo de finanças. Reformule a pergunta ou me ensine com: "aprenda: '+q+' -> resposta".'}}
+
+/* ---------- Interface ---------- */
+function render(){$('#bal').firstChild.textContent=R(bal());$('#bal').lastChild.textContent=S.pots.length?'livre '+R(livre())+' · separado '+R(sep()):'saldo atual';
+ const v=$('#v');v.replaceChildren();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));$('#f').style.display=view==='chat'?'':'none';
+ if(view==='chat'){if(!S.chat.length)v.append(el('div','m g','Oi! Converse, registre um gasto ("15 na alimentação"), peça um gráfico ou separe saldo ("separa 500 para reserva"). Para apagar uma mensagem sua, mantenha o dedo sobre ela.'));
+  S.chat.forEach(m=>{const e=m.chart?chart(m.chart):el('div','m '+(m.role==='user'?'u':'g'),m.content);if(m.role==='user')hold(e,m);v.append(e)});
+  if(pend){const c=el('div','card g');c.append(el('h3',null,'Confirmar alteração?'));pend.forEach(o=>c.append(el('div','row',desc(o))));
+   const r=el('div');r.style.cssText='display:flex;gap:8px;margin-top:10px';const y=el('button','btn p','Confirmar'),n=el('button','btn','Cancelar');y.onclick=()=>apply(true);n.onclick=()=>apply(false);r.append(y,n);c.append(r);v.append(c)}
+  requestAnimationFrame(()=>v.scrollTop=v.scrollHeight)}
+ else if(view==='sal'){const T=bal(),L=livre(),top=el('div','card g');top.append(el('span','mu','Patrimônio total'),el('div','big',R(T)));
+  const items=S.pots.map((p,i)=>[p.nome,p.v,PAL[i%8]]).concat([['Livre',L,'var(--mu)']]),den=items.reduce((s,x)=>s+Math.max(0,x[1]),0)||1,bar=el('div','bar'),lg=el('div','lg');
+  items.forEach(([nm,x,c])=>{if(x>0){const s=el('i');s.style.cssText=`flex:${x};background:${c}`;bar.append(s)}const s=el('span');s.append(el('i'),nm+' '+Math.round(Math.max(0,x)/den*100)+'%');s.firstChild.style.background=c;lg.append(s)});
+  const kp=el('div','kp');kp.style.marginTop='10px';[['Livre para usar',R(L)],['Guardado',R(sep())]].forEach(([a,b])=>{const d=el('div');d.append(el('span',null,a),el('b',null,b));kp.append(d)});top.append(bar,lg,kp);v.append(top);
+  if(!S.pots.length)v.append(el('p','mu','Nada separado ainda. Diga algo como "separa 500 para a reserva" ou "tenho 2.000 investidos no Tesouro".'));
+  S.pots.forEach((p,i)=>{const c=el('div','card g'),h=el('div','row'),l=el('span');h.style.borderBottom='0';l.append(el('b',null,p.nome),el('div','mu',[p.tipo,p.local,p.alvo?'meta '+R(p.alvo)+' ('+Math.min(100,Math.round(p.v/p.alvo*100))+'%)':''].filter(Boolean).join(' · ')||'Saldo guardado'));h.append(l,el('span','big',R(p.v)));c.append(h,el('div','mu',Math.round(Math.max(0,p.v)/den*100)+'% do patrimônio'));
+   (p.mov||[]).slice(-3).reverse().forEach(mo=>{const r=el('div','row');r.append(el('span','mu',mo.d.slice(8)+'/'+mo.d.slice(5,7)+' · '+(mo.nota||'Movimento')),el('span',mo.v<0?'out':'in',(mo.v<0?'− ':'+ ')+R(Math.abs(mo.v))));c.append(r)});v.append(c)})}
+ else if(view==='reg'){const c=el('div','card g');if(!S.txs.length)c.append(el('p','mu','Nenhum registro ainda.'));
+  [...S.txs].reverse().forEach(t=>{const r=el('div','row'),l=el('span');l.append(el('div',null,t.cat+(t.note?' · '+t.note:'')),el('div','mu',t.date+' · #'+t.id));r.append(l,el('span',t.t,(t.t==='in'?'+ ':'− ')+R(t.v)));c.append(r)});v.append(c)}
+ else{Object.keys(TIPOS).forEach(k=>{const l=S.mem.filter(mm=>mm.tipo===k);if(!l.length)return;v.append(el('h2',null,TIPOS[k]));const c=el('div','card g');l.forEach(mm=>c.append(memRow(mm)));v.append(c)});
+  if((S.kb||[]).length){v.append(el('h2',null,'Respostas que você me ensinou'));const c=el('div','card g');S.kb.forEach((x,i)=>{const r=el('div','row'),l=el('span');l.append(el('div',null,x.q),el('div','mu',x.a));const b=el('button','btn','Remover');b.onclick=()=>{S.kb.splice(i,1);save();render()};r.append(l,b);c.append(r)});v.append(c)}
+  const b=el('button','btn','Limpar conversa');b.style.marginTop='16px';b.onclick=()=>{S.chat=[];save();render()};v.append(b)}}
+$('#f').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;$('#q').value='';pend=null;cur={role:'user',content:q,undo:[]};S.chat.push(cur);
+ const r=motor(q);if(!r.done)S.chat.push({role:'assistant',content:r.t});
+ if(S.chat.length>500)S.chat.splice(0,S.chat.length-500);save();render()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
+load();
+
+</script></body></html>
