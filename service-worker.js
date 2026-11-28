@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexo-shell-v6';
+const CACHE_NAME = 'nexo-shell-v7';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/data/knowledge.js', './js/storage/database.js',

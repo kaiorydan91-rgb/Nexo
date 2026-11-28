@@ -1,5 +1,16 @@
 # Changelog — Nexo 2.0
 
+## Fase 3.1.1 — Recuperação e compatibilidade do armazenamento
+
+- Abertura do IndexedDB agora detecta a versão existente sem solicitar downgrade de bancos criados por versões posteriores.
+- Bancos antigos são atualizados somente até o esquema mínimo exigido; bancos novos são abertos sem alterar sua versão quando a estrutura é compatível.
+- Adicionada validação de object stores, `keyPath` e `autoIncrement`; incompatibilidades são comunicadas sem apagar nem reescrever as tabelas.
+- A mensagem de bloqueio informa o erro real do IndexedDB e o erro específico da cópia local de compatibilidade.
+- Quando houver bloqueio, a tela oferece exportação bruta da cópia `nexo_offline`, sem modificá-la, e tentativa de reabertura.
+- Cache do service worker atualizado para `nexo-shell-v7`.
+- Dados de versão futura são aceitos somente quando o núcleo mantém o formato conhecido; campos extras e número de versão são preservados. Estruturas incompatíveis continuam bloqueadas sem descarte.
+- Adicionados testes de recuperação/compatibilidade do IndexedDB e migração de versões futuras.
+
 ## Fase 3.1 — Correções e estabilização
 
 - Corrigida a interpretação de valores monetários brasileiros: `1.234` é lido como milhar, `1.234,56` preserva os centavos e valores com agrupamento inválido são rejeitados.

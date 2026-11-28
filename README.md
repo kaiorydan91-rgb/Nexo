@@ -1,6 +1,12 @@
-# Nexo 2.0 — Fase 3.1
+# Nexo 2.0 — Fase 3.1.1
 
 PWA financeiro pessoal, local e offline. O Nexo interpreta mensagens com regras locais e agora possui um motor financeiro estruturado para contas, lançamentos, transferências, cartões, parcelas, ativos e dívidas. Não usa modelo remoto, API bancária ou serviço externo.
+
+## Correção de armazenamento — Fase 3.1.1
+
+A inicialização foi ajustada para detectar a versão do IndexedDB que já existe no aparelho. Um banco de versão superior não é rebaixado: ele só é aberto se as tabelas e chaves necessárias forem compatíveis. Bancos antigos são atualizados até o esquema mínimo necessário. Dados com número de versão futuro também podem ser usados quando os cinco arrays centrais e os campos essenciais mantêm o formato conhecido; a versão e campos extras são preservados. Se a estrutura não for compatível, o Nexo mantém o banco intacto, mostra o erro específico e permite exportar a cópia local bruta para diagnóstico.
+
+Depois de publicar esta versão, feche todas as abas/janelas do Nexo e abra novamente o endereço do GitHub Pages. Não limpe os dados do site nem desinstale o PWA durante a recuperação.
 
 ## O que entrou na Fase 3
 
@@ -113,7 +119,7 @@ node --check js/app.js
 node --test tests/*.test.cjs tests/smoke.test.js
 ```
 
-A suíte desta entrega contém 92 testes automatizados, cobrindo regras do motor financeiro, interpretação de valores brasileiros, parcelas por extenso, cancelamento de propostas, centavos, transferências, cartões, pagamentos, reversões, backups, migrações, calculadora, consultas, gráficos, catálogo e referências locais.
+A suíte desta entrega contém 98 testes automatizados, cobrindo regras do motor financeiro, interpretação de valores brasileiros, parcelas por extenso, cancelamento de propostas, centavos, transferências, cartões, pagamentos, reversões, backups, migrações, calculadora, consultas, gráficos, catálogo e referências locais.
 
 ## Limites desta fase
 

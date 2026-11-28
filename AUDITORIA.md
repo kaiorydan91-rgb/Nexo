@@ -1,4 +1,4 @@
-# Auditoria técnica — Nexo 2.0, Fase 3.1
+# Auditoria técnica — Nexo 2.0, Fase 3.1.1
 
 ## Escopo revisado
 
@@ -13,7 +13,7 @@
 
 - `node --check` em todos os arquivos JavaScript de `js/` e `tests/`, além de `service-worker.js`.
 - `node --test tests/*.test.cjs tests/smoke.test.js`.
-- Resultado: **92 testes aprovados, 0 falhas**.
+- Resultado da versão corrigida: **98 testes aprovados, 0 falhas**.
 - Verificação dos arquivos locais referenciados pelo HTML e service worker.
 - Verificação de ausência de `eval()` e `new Function()`.
 - Testes de regras de conta, receita, despesa, transferências, limite de cartão, parcelas, pagamentos parciais, reversões e patrimônio líquido.
@@ -41,7 +41,18 @@
 3. Quantidades de parcelas podem ser escritas em algarismos ou por extenso, incluindo dezenas compostas, por exemplo `três` e `vinte e quatro`. A faixa permitida continua sendo de 1 a 60.
 4. Cada proposta financeira fica vinculada às mensagens que a originaram e às respostas de esclarecimento. Apagar qualquer uma dessas mensagens cancela a pendência.
 5. O botão “Limpar conversa” também cancela o estado interno do novo interpretador, não apenas a proposta do interpretador legado.
-6. O cache do service worker foi atualizado para `nexo-shell-v6`, evitando servir os módulos antigos depois da publicação.
+6. O cache do service worker foi atualizado para `nexo-shell-v7`, invalidando o cache anterior após a ativação da nova versão.
+
+## Correção de armazenamento — Fase 3.1.1
+
+1. A abertura do IndexedDB não solicita mais cegamente a versão 2. Primeiro consulta a versão já existente sem passar versão, evitando `VersionError` quando o aparelho contém um banco criado por uma versão posterior.
+2. Bancos abaixo da versão mínima exigida são atualizados para a versão 2, criando apenas object stores ausentes.
+3. Bancos de versão superior são aceitos sem downgrade quando as tabelas e key paths necessários são compatíveis. Se a estrutura não for compatível, a abertura é recusada sem apagar ou reescrever tabelas.
+4. A validação confere a existência dos object stores e seus `keyPath`/`autoIncrement` esperados antes de usar o banco.
+5. A tela de bloqueio agora mostra os dois erros envolvidos (IndexedDB e cópia de compatibilidade) em vez de atribuir genericamente a falha à cópia local.
+6. Quando o armazenamento permanece bloqueado, a interface oferece exportação bruta da chave `nexo_offline` sem alterá-la e uma opção para tentar abrir novamente.
+7. Migrações de dados com versão numérica posterior à versão do aplicativo são aceitas apenas quando os cinco arrays centrais e os campos essenciais mantêm o formato conhecido; o número da versão e campos adicionais são preservados. Formatos futuros incompatíveis continuam bloqueados, sem descarte de registros.
+8. As suítes `tests/storage-recovery.test.cjs` e `tests/migration-forward.test.cjs` simulam banco mais novo, banco antigo que precisa de upgrade, banco incompatível e dados de versão futura compatíveis/incompatíveis. Todos os seis testes específicos passaram.
 
 ## Limites conhecidos
 
@@ -55,7 +66,7 @@
 
 ## Resultado da regressão
 
-A suíte automatizada foi ampliada com testes específicos para os três problemas relatados. Resultado final: **92 testes aprovados, 0 falhas**, com o comando `node --test tests/*.test.cjs tests/smoke.test.js`.
+A suíte automatizada inclui testes dos problemas de interpretação, cancelamento e compatibilidade do armazenamento. Resultado final desta versão: **98 testes aprovados, 0 falhas**, com o comando `node --test tests/*.test.cjs tests/smoke.test.js`.
 
 ## Próximos passos recomendados
 

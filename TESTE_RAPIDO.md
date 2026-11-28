@@ -117,3 +117,15 @@ Use uma conta e um cartão de teste. Antes de confirmar cada proposta, confira o
 5. Vá à área **Memória**, escolha **Limpar conversa** e confirme.
 6. Volte à conversa e envie `confirmar`. A operação anterior não deve ser registrada.
 
+
+
+## Teste 11 — recuperação segura do armazenamento (Fase 3.1.1)
+
+1. Atualize os arquivos pelo conteúdo completo do ZIP, sobrescrevendo os arquivos do aplicativo sem limpar o armazenamento do navegador.
+2. Feche todas as abas e janelas instaladas do Nexo e abra novamente o GitHub Pages.
+3. Confirme se o aviso de edição bloqueada desapareceu e se os dados existentes continuam presentes.
+4. Faça um lançamento fictício de pequeno valor pela conversa; confira a proposta e só confirme se o resumo estiver correto.
+5. Abra **Memória** e exporte um backup normal.
+6. Não limpe os dados do navegador como tentativa de correção. Se o bloqueio continuar, use **Exportar cópia local de recuperação** na tela de aviso e guarde o arquivo antes de qualquer restauração.
+
+A suíte automatizada também simula: banco existente em versão posterior, banco antigo que precisa do upgrade mínimo, banco posterior com estrutura incompatível e dados com versão futura compatíveis ou incompatíveis. O comportamento esperado é abrir sem downgrade quando a estrutura for reconhecida e preservar intactos os dados quando não for.
