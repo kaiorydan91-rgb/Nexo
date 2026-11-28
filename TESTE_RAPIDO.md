@@ -1,6 +1,6 @@
 # Teste rápido do Nexo 2.0 — sem mexer no código
 
-Este roteiro serve para conferir as Fases 2 e 3. Use valores fictícios. Não precisa conectar banco, informar senha ou usar dados reais.
+Este roteiro cobre as Fases 2 a 6. Use valores fictícios. Não precisa conectar banco, informar senha ou usar dados reais.
 
 ## Antes de começar
 
@@ -126,6 +126,54 @@ Use uma conta e um cartão de teste. Antes de confirmar cada proposta, confira o
 3. Confirme se o aviso de edição bloqueada desapareceu e se os dados existentes continuam presentes.
 4. Faça um lançamento fictício de pequeno valor pela conversa; confira a proposta e só confirme se o resumo estiver correto.
 5. Abra **Memória** e exporte um backup normal.
-6. Não limpe os dados do navegador como tentativa de correção. Se o bloqueio continuar, use **Exportar cópia local de recuperação** na tela de aviso e guarde o arquivo antes de qualquer restauração.
+6. Não limpe os dados do navegador como tentativa de correção. Se o bloqueio continuar, use **Exportar cópia bruta de recuperação** na tela de aviso e guarde o arquivo antes de qualquer restauração. Esse arquivo reúne as tabelas do IndexedDB e a cópia de compatibilidade quando acessíveis; ele não pode ser importado pelo restaurador normal.
 
 A suíte automatizada também simula: banco existente em versão posterior, banco antigo que precisa do upgrade mínimo, banco posterior com estrutura incompatível e dados com versão futura compatíveis ou incompatíveis. O comportamento esperado é abrir sem downgrade quando a estrutura for reconhecida e preservar intactos os dados quando não for.
+
+## Teste 12 — análises e relatórios (Fase 4)
+
+Use os registros de teste criados acima.
+
+1. Em **Finanças → Análises e relatórios**, selecione um intervalo que inclua as datas das receitas e despesas de teste.
+2. Toque em **Atualizar relatório**.
+3. Confira os totais de receitas, despesas, resultado e quantidade de lançamentos.
+4. Confira se as despesas aparecem agrupadas por categoria e se o movimento mensal está coerente.
+5. Altere a data inicial para excluir um lançamento e atualize novamente.
+
+Resultado esperado: os totais e agrupamentos mudam conforme o período. Transferências e pagamentos de fatura não são contados como despesas; compras no cartão são contadas uma única vez.
+
+## Teste 13 — planejamento financeiro (Fase 5)
+
+1. Em **Orçamento mensal por categoria**, selecione o mês atual, informe uma categoria já usada (por exemplo, `Alimentação`) e um limite de teste. Toque em **Salvar orçamento**.
+2. Confira o total gasto e o saldo restante. Registre uma nova despesa fictícia nessa categoria e volte a Finanças.
+3. Confira se o gasto e a barra do orçamento foram atualizados. O status deve indicar quando o limite for ultrapassado.
+4. Em **Meta financeira**, crie uma meta chamada `Reserva teste`, com valor-alvo e prazo opcional.
+5. Toque em **Adicionar valor** e informe uma contribuição fictícia. Confira o progresso.
+6. Em **Lançamentos recorrentes**, crie uma despesa recorrente com valor pequeno, conta de teste, frequência mensal e primeira data de hoje.
+7. Confira a ocorrência na lista. Toque em **Registrar ocorrência** somente quando quiser efetivamente criar o lançamento. Teste também pausar e reativar a regra.
+
+Resultado esperado: orçamento acompanha os lançamentos do mês; contribuição atualiza apenas o indicador da meta; recorrências não lançam nada sozinhas e só criam movimento após a ação manual.
+
+## Teste 14 — histórico, edição e CSV (Fase 6)
+
+1. Em **Histórico de lançamentos**, pesquise por uma categoria ou observação existente e confira se a lista é filtrada.
+2. Selecione um tipo e um intervalo de datas para combinar filtros.
+3. Em uma receita ou despesa simples, toque em **Editar**. Altere valor, categoria, data ou observação e salve.
+4. Confira se o saldo da conta e os totais do relatório foram recalculados corretamente.
+5. Tente editar uma transferência ou compra no cartão: o botão **Editar** não deve aparecer para esses tipos.
+6. Toque em **Exportar lançamentos CSV** e abra o arquivo gerado em um editor de planilhas.
+7. Faça um novo backup JSON em **Memória → Dados e segurança** e confira se a seção `finance` possui `budgets`, `goals` e `recurring`.
+
+Resultado esperado: filtros não alteram dados; edição simples atualiza saldo e livro-caixa em conjunto; a exportação CSV inclui os lançamentos; backup preserva o planejamento.
+
+## Teste 15 — atualização e compatibilidade
+
+1. Antes da atualização, exporte um backup JSON e guarde-o em local privado.
+2. Publique todo o conteúdo desta versão, incluindo `service-worker.js`, `index.html`, `js/`, `css/` e `icons/`.
+3. Abra o endereço publicado com internet e atualize a página. Feche outras abas do Nexo e abra novamente.
+4. Em **Memória → Dados e segurança**, confira se o armazenamento IndexedDB está ativo e se os registros anteriores continuam presentes.
+5. Faça uma alteração fictícia, atualize a página e confira a persistência.
+
+Resultado esperado: a aplicação usa o shell `nexo-shell-v10`; o IndexedDB migra de v2 para v3 sem limpar registros. Não use **Limpar dados do site**, não desinstale o app e não restaure backup por cima como tentativa de atualização.
+
+A validação final em Android/Chrome deve ser feita no dispositivo onde os dados são usados. Os testes automatizados não substituem essa conferência visual e de armazenamento real.

@@ -1,55 +1,73 @@
-# Changelog — Nexo 2.0
+# Histórico de versões — Nexo 2.0
 
-## Fase 3.1.1 — Recuperação e compatibilidade do armazenamento
+## Fase 6.0 — consolidação e controle avançado
 
-- Abertura do IndexedDB agora detecta a versão existente sem solicitar downgrade de bancos criados por versões posteriores.
-- Bancos antigos são atualizados somente até o esquema mínimo exigido; bancos novos são abertos sem alterar sua versão quando a estrutura é compatível.
-- Adicionada validação de object stores, `keyPath` e `autoIncrement`; incompatibilidades são comunicadas sem apagar nem reescrever as tabelas.
-- A mensagem de bloqueio informa o erro real do IndexedDB e o erro específico da cópia local de compatibilidade.
-- Quando houver bloqueio, a tela oferece exportação bruta da cópia `nexo_offline`, sem modificá-la, e tentativa de reabertura.
-- Cache do service worker atualizado para `nexo-shell-v7`.
-- Dados de versão futura são aceitos somente quando o núcleo mantém o formato conhecido; campos extras e número de versão são preservados. Estruturas incompatíveis continuam bloqueadas sem descarte.
-- Adicionados testes de recuperação/compatibilidade do IndexedDB e migração de versões futuras.
+- Conectado o armazenamento de recorrências ao snapshot, às operações atômicas, à exportação e à restauração do backup.
+- Backup JSON ampliado com recorrências; backups v2 anteriores que ainda não possuem essa lista continuam compatíveis.
+- Validação adicional de orçamento, meta, recorrência e vínculos com contas ao restaurar backup. Corrigido também o validador para aceitar corretamente transferências e compras no cartão sem `accountId` direto, mantendo a validação de origem/destino, cartão e livro-caixa.
+- Histórico com busca, filtros de tipo/período, exportação CSV e edição protegida de receitas/despesas simples.
+- Reversões existentes preservadas para transferências, cartões e pagamentos; alterações que causariam inconsistência são bloqueadas.
+- Atualização de esquema IndexedDB para a versão 3, permitindo completar tabelas ausentes em bancos antigos sem apagar registros.
+- Service worker atualizado para `nexo-shell-v8`, com revalidação dos recursos durante a instalação e verificação de atualização ao registrar o worker.
 
-## Fase 3.1 — Correções e estabilização
+## Fase 5 — planejamento financeiro
 
-- Corrigida a interpretação de valores monetários brasileiros: `1.234` é lido como milhar, `1.234,56` preserva os centavos e valores com agrupamento inválido são rejeitados.
-- Adicionada leitura de magnitudes como `mil` e `milhão`, incluindo expressões como `2 mil`.
-- Adicionada interpretação de números por extenso para quantidade de parcelas, incluindo dezenas compostas como `vinte e quatro`, respeitando o limite de 1 a 60.
-- Propostas financeiras agora guardam referência às mensagens que as originaram e às mensagens usadas para esclarecer uma conta.
-- Excluir uma mensagem que participa de uma proposta cancela a proposta e informa a pessoa.
-- “Limpar conversa” cancela também o estado pendente do interpretador financeiro.
-- Atualizado cache do service worker para `nexo-shell-v6`.
-- Incluídos testes de regressão para valores, parcelas por extenso e cancelamento seguro de propostas.
+- Orçamentos mensais por categoria, com acompanhamento de gasto e saldo do limite.
+- Metas com alvo, prazo opcional e progresso atualizado por contribuições.
+- Recorrências semanais, mensais e anuais para receitas/despesas.
+- Nenhuma recorrência é lançada automaticamente; o registro exige ação manual.
+- Metas não alteram saldos nem patrimônio para evitar dupla contagem.
 
-## Fase 3 — Conversa conectada ao motor financeiro
+## Fase 4 — análises e relatórios
 
-- Criado `js/finance/interpreter.js`, interpretador local por regras, sem API ou modelo remoto.
-- Conectadas consultas de saldos, contas, cartões, faturas, patrimônio, parcelas e totais do mês às tabelas financeiras estruturadas.
-- Adicionados comandos de conversa para receitas, despesas, transferências, compras parceladas e pagamentos de fatura.
-- Adicionado cadastro conversacional de contas e cartões.
-- Adicionada resolução de ambiguidades de conta e confirmação explícita antes de gravar.
-- Operações canceladas ou não confirmadas não alteram o livro-caixa.
-- Mantido o interpretador anterior para intenções fora do escopo novo.
-- Service worker atualizado para `nexo-shell-v6` e inclusão do interpretador no cache offline.
-- Adicionados testes de interpretação, confirmação, cancelamento, consultas e seleção de conta.
+- Resumo por intervalo de datas com receitas, despesas, resultado e total de lançamentos.
+- Ranking de despesas por categoria e movimento mensal.
+- Relatórios calculados a partir do livro-caixa estruturado.
 
-## Fase 2 — Motor financeiro estruturado
+## Fase 3.1.1 — recuperação do armazenamento
 
-- Adicionada aba Finanças com resumo de saldos, patrimônio, receitas, despesas e dívidas.
-- Adicionado cadastro de contas com saldo inicial.
-- Adicionados lançamentos de receitas e despesas vinculados a contas.
-- Adicionadas transferências entre contas com dupla entrada no livro-caixa.
-- Adicionados cartões com limite, fechamento e vencimento.
-- Adicionadas compras parceladas, com divisão exata de centavos e datas estimadas.
-- Adicionado pagamento total ou parcial de fatura, com alocação das parcelas.
-- Adicionado cadastro manual de ativos e dívidas.
-- Adicionada reversão protegida de lançamentos.
-- Valores armazenados como inteiros em centavos.
-- IndexedDB atualizado para versão 2.
-- Backup atualizado para formato versão 2, incluindo tabelas financeiras; versão 1 continua compatível.
-- Operações financeiras adicionadas ao histórico de auditoria.
+- Abertura do IndexedDB sem solicitar cegamente a versão 2.
+- Upgrade mínimo para bancos antigos e validação de tabelas/key paths.
+- Aceitação de bancos mais novos quando a estrutura necessária é compatível; recusa não destrutiva quando é incompatível.
+- Exportação bruta da cópia local em caso de bloqueio.
+- Testes de recuperação e de migração com dados em versões futuras.
 
-## Fase 1 — Infraestrutura
+## Fase 3.1 — correções e estabilização
 
-- Modularização da aplicação, IndexedDB, migrações, backup/restauração, auditoria e calculadora segura.
+- Parser de valores brasileiros com separador de milhar e centavos.
+- Leitura de magnitudes como `mil` e `milhão` e números por extenso em parcelas.
+- Cancelamento de propostas ao apagar mensagens envolvidas ou limpar a conversa.
+
+## Fase 3 — conversa conectada ao motor financeiro
+
+- Consultas de saldos, contas, cartões, faturas, parcelas, patrimônio e totais.
+- Preparação de receitas, despesas, transferências, compras parceladas, pagamentos de fatura e cadastros por conversa.
+- Confirmação obrigatória antes de gravar operações.
+
+## Fase 2 — motor financeiro estruturado
+
+- Contas, receitas, despesas, transferências, cartões, parcelas, ativos, dívidas e patrimônio líquido.
+- Centavos inteiros, operações atômicas, auditoria e backup versão 2.
+
+## Fase 1 — infraestrutura
+
+- Aplicação PWA local, armazenamento, migrações, backup/restauração, histórico e calculadora segura.
+
+
+## Revisão de auditoria — correções pós-Fase 6.0
+
+- Bloqueada a remoção de contas ainda referenciadas por recorrências ou pelo livro-caixa, e de cartões com parcelas vinculadas.
+- A seleção de contas/cartões por nome parcial não escolhe mais silenciosamente o primeiro resultado quando há ambiguidade; a confirmação agora exibe o resumo correto após a escolha.
+- Compra parcelada rejeita quantidade zero/fracionada; recorrência rejeita intervalo zero; validação patrimonial recusa tipos desconhecidos.
+- Totais de orçamento interrompem ao exceder a precisão segura de inteiros.
+- Parser de backup exige identificação mínima de contas, cartões, ativos, dívidas e campos de estado de recorrências.
+- A recuperação bruta agora tenta exportar, em modo somente leitura, todas as tabelas do IndexedDB junto com a cópia de compatibilidade do localStorage, sem exigir que a validação normal do banco passe.
+- Backup JSON agora captura o estado principal, o histórico e todas as tabelas financeiras em uma única transação somente leitura, evitando snapshots de momentos diferentes.
+- Compra parcelada rejeita quantidade de parcelas maior que o total em centavos, evitando parcelas zeradas que invalidavam o próprio backup.
+- Entrada de valores para contribuições de metas aceita notação brasileira com separador de milhar e centavos (ex.: `1.000,50`).
+- Relatórios verificam a precisão segura dos acumuladores por categoria e por mês.
+- A restauração de backup legado v1 avisa explicitamente que não contém o módulo financeiro e que substituirá as tabelas atuais.
+- Cache do PWA atualizado para `nexo-shell-v10` (substitui o cache da versão v9).
+- Ajustes do módulo antigo de caixas agora usam centavos inteiros, recusam nome vazio e bloqueiam estouros; prazos negativos de metas são rejeitados.
+- A validação de backup também recusa saldos bancários negativos e alerta antes de substituir dados financeiros ao restaurar um backup v1.
+- Suíte revisada: **133/133 testes aprovados**.

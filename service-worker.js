@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexo-shell-v7';
+const CACHE_NAME = 'nexo-shell-v10';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/data/knowledge.js', './js/storage/database.js',
@@ -9,7 +9,7 @@ const CORE = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(CORE);
+    await cache.addAll(CORE.map(path => new Request(path, { cache: 'reload' })));
     await self.skipWaiting();
   })());
 });
