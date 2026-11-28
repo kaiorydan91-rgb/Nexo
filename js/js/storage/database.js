@@ -15,16 +15,47 @@
   settings:{keyPath:'key'}, metadata:{keyPath:'key'}
  };
  function clone(value){return JSON.parse(JSON.stringify(value));}
- function open(){
-  if(!('indexedDB' in window))return Promise.reject(new Error('IndexedDB não está disponível.'));
-  if(dbPromise)return dbPromise;
-  dbPromise=new Promise((resolve,reject)=>{
-   const req=indexedDB.open(DB_NAME,DB_VERSION);let settled=false;
-   req.onupgradeneeded=()=>{const db=req.result;Object.entries(STORE_DEFS).forEach(([name,opts])=>{if(!db.objectStoreNames.contains(name))db.createObjectStore(name,opts)})};
-   req.onsuccess=()=>{const db=req.result;if(settled){db.close();return}settled=true;db.onversionchange=()=>{db.close();dbPromise=null};resolve(db)};
+ function createStores(db){
+  Object.entries(STORE_DEFS).forEach(([name,opts])=>{
+   if(!db.objectStoreNames.contains(name))db.createObjectStore(name,opts);
+  });
+ }
+ function openRequest(version){
+  return new Promise((resolve,reject)=>{
+   let req,settled=false;
+   try{req=version==null?indexedDB.open(DB_NAME):indexedDB.open(DB_NAME,version)}
+   catch(err){reject(err);return}
+   req.onupgradeneeded=()=>{try{createStores(req.result)}catch(err){try{req.transaction.abort()}catch(_){};if(!settled){settled=true;reject(err)}}};
+   req.onsuccess=()=>{const db=req.result;if(settled){db.close();return}settled=true;resolve(db)};
    req.onerror=()=>{if(!settled){settled=true;reject(req.error||new Error('Não foi possível abrir o banco local.'))}};
-   req.onblocked=()=>{if(!settled){settled=true;reject(new Error('O banco local está bloqueado por outra aba aberta do Nexo. Feche as outras abas e tente novamente.'))}};
-  }).catch(err=>{dbPromise=null;throw err});
+   req.onblocked=()=>{if(!settled){settled=true;reject(new Error('A atualização do banco local está bloqueada por outra aba ou instalação do Nexo. Feche outras abas do Nexo e tente novamente.'))}};
+  });
+ }
+ function validateSchema(db){
+  const missing=Object.keys(STORE_DEFS).filter(name=>!db.objectStoreNames.contains(name));
+  if(missing.length)throw new Error('O banco local está na versão '+db.version+', mas faltam estruturas necessárias: '+missing.join(', ')+'. Os dados foram preservados; abra uma versão compatível do Nexo para atualizar o banco.');
+  for(const [name,definition] of Object.entries(STORE_DEFS)){
+   const actual=db.transaction(name,'readonly').objectStore(name);
+   if(actual.keyPath!==definition.keyPath)throw new Error('A estrutura da tabela '+name+' não é compatível com esta versão do Nexo. O banco foi mantido intacto para evitar perda de dados.');
+   if(!!actual.autoIncrement!==!!definition.autoIncrement)throw new Error('A configuração da tabela '+name+' não é compatível com esta versão do Nexo. O banco foi mantido intacto.');
+  }
+ }
+ function open(){
+  if(!('indexedDB' in window))return Promise.reject(new Error('IndexedDB não está disponível neste navegador.'));
+  if(dbPromise)return dbPromise;
+  dbPromise=(async()=>{
+   // Primeiro abre sem informar uma versão. Isso permite reconhecer um banco
+   // criado por uma edição mais recente, em vez de provocar VersionError.
+   let db=await openRequest();
+   if(db.version<DB_VERSION){
+    const dbCurrentVersion=db.version;db.close();
+    // Só atualiza quando o banco é mais antigo que esta versão do esquema.
+    db=await openRequest(Math.max(DB_VERSION,dbCurrentVersion+1));
+   }
+   try{validateSchema(db)}catch(err){db.close();throw err}
+   db.onversionchange=()=>{db.close();dbPromise=null};
+   return db;
+  })().catch(err=>{dbPromise=null;throw err});
   return dbPromise;
  }
  function request(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Falha na operação do banco local.'))})}
@@ -146,5 +177,5 @@
   });
   return writeQueue;
  }
- window.NexoStorage=Object.freeze({init,loadState,saveState,listAudit,createBackup,parseBackup,restoreBackup,financeSnapshot,financeAtomic});
+ window.NexoStorage=Object.freeze({init,loadState,saveState,listAudit,createBackup,parseBackup,restoreBackup,financeSnapshot,financeAtomic,diagnostics:async()=>{const db=await open();return{name:DB_NAME,version:db.version,requiredVersion:DB_VERSION,stores:Object.keys(STORE_DEFS)};}});
 })();

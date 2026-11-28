@@ -10,7 +10,22 @@
   for(const key of ['txs','mem','chat','pots','kb'])if(!Array.isArray(state[key]))state[key]=[];
   let version=source.v!==undefined&&source.v!==null&&source.v!==''&&Number.isInteger(Number(source.v))?Number(source.v):4;
   let addDefaultMemories=false;
-  if(version>CURRENT)throw new Error('Este backup foi criado por uma versão mais nova do Nexo. Atualize o aplicativo antes de abri-lo.');
+  const futureVersion=version>CURRENT;
+  if(futureVersion){
+   // Aceita uma versão futura somente se o núcleo de dados continuar usando
+   // a estrutura conhecida. Campos adicionais são preservados; estruturas
+   // desconhecidas são recusadas sem tentar reescrever o conteúdo.
+   const arrays=['txs','mem','chat','pots','kb'];
+   if(arrays.some(key=>!Array.isArray(source[key])))throw new Error('Os dados estão na versão '+version+' do Nexo e usam uma estrutura mais nova incompatível. Atualize o aplicativo antes de editar.');
+   const object=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+   const compatible=
+    state.txs.every(x=>object(x)&&['in','out'].includes(x.t)&&Number.isFinite(Number(x.v))&&typeof x.cat==='string'&&validDate(x.date))&&
+    state.mem.every(x=>typeof x==='string'||(object(x)&&typeof x.txt==='string'))&&
+    state.chat.every(x=>object(x)&&['user','assistant'].includes(x.role)&&(typeof x.content==='string'||object(x.chart)))&&
+    state.pots.every(x=>object(x)&&typeof x.nome==='string'&&Number.isFinite(Number(x.v))&&(x.mov==null||Array.isArray(x.mov)))&&
+    state.kb.every(x=>object(x)&&typeof x.q==='string'&&typeof x.a==='string');
+   if(!compatible)throw new Error('Os dados estão na versão '+version+' do Nexo, mas alguns registros usam uma estrutura que esta edição não reconhece. O conteúdo foi preservado; publique uma versão compatível antes de editar.');
+  }
   if(version<1)version=1;
   while(version<CURRENT){
    if(version===4){
@@ -56,18 +71,18 @@
    if(op.op==='meta')return typeof op.caixa==='string'&&op.caixa.trim()&&validMoney(op.alvo)?{op:'meta',caixa:op.caixa,alvo:money(op.alvo),ate:validDate(op.ate)?op.ate:'',meses:Number.isSafeInteger(Number(op.meses))&&Number(op.meses)>0?Number(op.meses):0,tipo:typeof op.tipo==='string'?op.tipo:null,created:!!op.created}:null;
    if(op.op==='restore_pot'){
     const pot=op.pot;if(!pot||typeof pot!=='object'||Array.isArray(pot)||typeof pot.nome!=='string'||!pot.nome.trim()||!validMoney(pot.v))return null;
-    const movements=Array.isArray(pot.mov)?pot.mov.filter(m=>m&&typeof m==='object'&&!Array.isArray(m)&&validMoney(m.v)).slice(-30).map(m=>({d:validDate(m.d)?m.d:new Date().toLocaleDateString('sv-SE'),v:money(m.v),nota:String(m.nota||'')})):[];
+    const movements=Array.isArray(pot.mov)?pot.mov.filter(m=>m&&typeof m==='object'&&!Array.isArray(m)&&validMoney(m.v)).slice(-30).map(m=>Object.assign({},m,{d:validDate(m.d)?m.d:new Date().toLocaleDateString('sv-SE'),v:money(m.v),nota:String(m.nota||'')})):[];
     const cleanPot={nome:pot.nome.trim(),v:money(pot.v),mov:movements};if(typeof pot.tipo==='string')cleanPot.tipo=pot.tipo;if(typeof pot.local==='string')cleanPot.local=pot.local;if(Number.isFinite(Number(pot.alvo))&&Number(pot.alvo)>0&&validMoney(pot.alvo,true))cleanPot.alvo=money(pot.alvo);if(validDate(pot.ate))cleanPot.ate=pot.ate;
     const txRefs=Array.isArray(op.txRefs)?op.txRefs.filter(ref=>ref&&typeof ref==='object'&&validId(ref.id)&&typeof ref.caixa==='string').map(ref=>({id:Number(ref.id),caixa:ref.caixa})):[];
     return{op:'restore_pot',pot:cleanPot,txRefs};
    }
    return null;
   };
-  state.chat=state.chat.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>{const row=Object.assign({},item,{role:item.role==='user'?'user':'assistant',content:String(item.content??(item.chart?'[gráfico]':'')),undo:Array.isArray(item.undo)?item.undo.map(cleanUndo).filter(Boolean).slice(0,100):[]});if(row.chart&&typeof row.chart==='object'&&!Array.isArray(row.chart)){const chart=row.chart;row.chart={tipo:['barras','ranking','pizza','linha','comparativo','calor','kpi'].includes(chart.tipo)?chart.tipo:'barras',periodo:['7d','semanaPassada','mesPassado','anoPassado','30d','mes','ano','tudo'].includes(chart.periodo)?chart.periodo:'mes',dados:['despesas','receitas','caixas'].includes(chart.dados)?chart.dados:'despesas',titulo:typeof chart.titulo==='string'?chart.titulo:'Gráfico'};}else delete row.chart;return row});
-  state.pots=state.pots.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)&&String(item.nome||'').trim()).map(item=>{const pot=Object.assign({},item,{nome:String(item.nome).trim(),v:money(item.v),mov:Array.isArray(item.mov)?item.mov.filter(m=>m&&typeof m==='object'&&!Array.isArray(m)).map(m=>({d:validDate(m.d)?m.d:new Date().toLocaleDateString('sv-SE'),v:money(m.v),nota:String(m.nota||'')})):[]});if(Number.isFinite(Number(pot.alvo))&&Number(pot.alvo)>0)pot.alvo=Number(pot.alvo);else delete pot.alvo;return pot;});
-  state.kb=state.kb.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>({q:String(item.q||''),a:String(item.a||'')})).filter(item=>item.q&&item.a);
+  state.chat=state.chat.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>{const row=Object.assign({},item,{role:item.role==='user'?'user':'assistant',content:String(item.content??(item.chart?'[gráfico]':'')),undo:Array.isArray(item.undo)?item.undo.map(cleanUndo).filter(Boolean).slice(0,100):[]});if(row.chart&&typeof row.chart==='object'&&!Array.isArray(row.chart)){const chart=row.chart;row.chart=Object.assign({},chart,{tipo:['barras','ranking','pizza','linha','comparativo','calor','kpi'].includes(chart.tipo)?chart.tipo:'barras',periodo:['7d','semanaPassada','mesPassado','anoPassado','30d','mes','ano','tudo'].includes(chart.periodo)?chart.periodo:'mes',dados:['despesas','receitas','caixas'].includes(chart.dados)?chart.dados:'despesas',titulo:typeof chart.titulo==='string'?chart.titulo:'Gráfico'});}else delete row.chart;return row});
+  state.pots=state.pots.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)&&String(item.nome||'').trim()).map(item=>{const pot=Object.assign({},item,{nome:String(item.nome).trim(),v:money(item.v),mov:Array.isArray(item.mov)?item.mov.filter(m=>m&&typeof m==='object'&&!Array.isArray(m)).map(m=>Object.assign({},m,{d:validDate(m.d)?m.d:new Date().toLocaleDateString('sv-SE'),v:money(m.v),nota:String(m.nota||'')})):[]});if(Number.isFinite(Number(pot.alvo))&&Number(pot.alvo)>0)pot.alvo=Number(pot.alvo);else delete pot.alvo;return pot;});
+  state.kb=state.kb.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({},item,{q:String(item.q||''),a:String(item.a||'')})).filter(item=>item.q&&item.a);
   if(state.pending&&typeof state.pending==='object'&&!Array.isArray(state.pending)&&Array.isArray(state.pending.ops)){const allowed=new Set(['separar','transferir','apagar_caixa','ajustar','meta','add','edit','delete']);const ops=state.pending.ops.filter(op=>op&&typeof op==='object'&&!Array.isArray(op)&&allowed.has(op.op)).slice(0,100);const srcIndex=Number(state.pending.srcIndex);if(ops.length&&Number.isInteger(srcIndex)&&srcIndex>=0&&srcIndex<state.chat.length&&state.chat[srcIndex].role==='user')state.pending={ops,srcIndex};else delete state.pending}else delete state.pending;
-  state.v=CURRENT;
+  state.v=futureVersion?version:CURRENT;
   return state;
  }
  window.NexoMigrations=Object.freeze({CURRENT_VERSION:CURRENT,migrate});
